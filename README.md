@@ -1,0 +1,29 @@
+# TV Archív pre Apple TV
+
+Aplikácia pre Apple TV (tvOS 17+, vzhľad Liquid Glass na tvOS 26) na pozeranie archívov slovenských televízií,
+živého vysielania a webkamier.
+
+**Stiahnuť IPA:** [`download/TV-Archiv-tvOS.ipa`](download/TV-Archiv-tvOS.ipa) – nepodpísané, inštalácia cez Sideloadly.
+
+## Obsah
+
+- **Relácie** – priame oficiálne archívy:
+  - **STVR** – seriály, filmy, zábava, dokumenty, publicistika, spravodajstvo, šport, hudba…
+  - **TV Lux** – všetky kategórie a relácie
+  - **TV JOJ** – Hotel Paradise (57 epizód, prehrávač TV JOJ)
+- **Live** – webkamery (Slovensko a svet), živé TV (STVR, ČT, TV Lux), americké televízie, letiská
+- **Domov · Hľadať · Obľúbené · Nastavenia** (slovenčina / English)
+
+Aplikácia už nepoužíva tv-archiv.sk – stránka je za ochranou Cloudflare, ktorá aplikácie blokuje.
+
+## Inštalácia cez Sideloadly
+
+1. Pretiahnite `TV-Archiv-tvOS.ipa` do Sideloadly, vyberte Apple TV a Apple ID.
+2. Advanced Options: „Dropping 0 of 1 plug-ins“, zaškrtnuté *Use automatic bundle ID*.
+3. Start. S bezplatným Apple ID platí inštalácia 7 dní (aplikácia deň vopred upozorní).
+
+## Zostavenie
+
+IPA zostavuje GitHub Actions (`.github/workflows/tv-archiv-tvos.yml`) na macOS s Xcode 26 a ukladá ho do `download/`.
+
+Tvorca: **CREATIVISION s. r. o.**

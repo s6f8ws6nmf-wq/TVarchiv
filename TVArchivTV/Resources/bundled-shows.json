@@ -1,0 +1,357 @@
+{
+ "version": 1,
+ "shows": [
+  {
+   "id": "hotel-paradise",
+   "title": "Hotel Paradise",
+   "info": "reality show · TV JOJ · 2012",
+   "description": "Reality show TV JOJ z exotického hotela – dvojice, ktoré bojujú o hlavnú výhru. 57 epizód z marca až júla 2012.",
+   "image": "https://img.joj.sk/r800x/bc60980b0e90044ff21edc55fc78dc69",
+   "logo": "joj.png",
+   "episodes": [
+    {
+     "title": "Epizóda 1 – Ostrý štart",
+     "date": "2012-03-05",
+     "embed": "hyoj9w",
+     "image": "https://img.joj.sk/r800x/b96444a3b216b7feb30f96f405ee1750"
+    },
+    {
+     "title": "Epizóda 2 – Prekvapenie",
+     "date": "2012-03-06",
+     "embed": "3ZfbnjNnp5r",
+     "image": "https://img.joj.sk/r800x/8896ac01b933c1342aac969fd798cb64"
+    },
+    {
+     "title": "Epizóda 3",
+     "date": "2012-03-07",
+     "embed": "CfPS6AfsE9W",
+     "image": "https://img.joj.sk/r800x/df0cab0ebea9ae18ac7157fd35f28a0b"
+    },
+    {
+     "title": "Epizóda 4 – Nová show",
+     "date": "2012-03-08",
+     "embed": "DgAgNYkrrNA",
+     "image": "https://img.joj.sk/r800x/605422810930374a763cbea91b4dae4e"
+    },
+    {
+     "title": "Epizóda 5 – Nová show",
+     "date": "2012-03-09",
+     "embed": "9ECZAw82PqI",
+     "image": "https://img.joj.sk/r800x/17dd88633b0ba86704c036b7022835b0"
+    },
+    {
+     "title": "Noc v raji",
+     "date": "2012-03-11",
+     "embed": "7xZBNCt2GXI",
+     "image": "https://img.joj.sk/r800x/f6f5fcb4bd609101b9b204b7e134b1f4"
+    },
+    {
+     "title": "Epizóda 6",
+     "date": "2012-03-12",
+     "embed": "9BWfzr413nr",
+     "image": "https://img.joj.sk/r800x/05adb3421c31df18a58fef2960f92c3f"
+    },
+    {
+     "title": "Epizóda 7 – Prekvapenie",
+     "date": "2012-03-13",
+     "embed": "Elc3tXAqEYq",
+     "image": "https://img.joj.sk/r800x/6f7f3bf75d5a21f724eea2b40b798168"
+    },
+    {
+     "title": "Epizóda 8",
+     "date": "2012-03-14",
+     "embed": "BEVcqI53VDg",
+     "image": "https://img.joj.sk/r800x/6545bbf5d8c2a29b74f26361faffc495"
+    },
+    {
+     "title": "Epizóda 9",
+     "date": "2012-03-15",
+     "embed": "Iv4K7eFYC49",
+     "image": "https://img.joj.sk/r800x/759f3d4a646b5a6b2f1c503233a75ff7"
+    },
+    {
+     "title": "Epizóda 10",
+     "date": "2012-03-16",
+     "embed": "Ko4JXjj4iPS",
+     "image": "https://img.joj.sk/r800x/49ab010e245cc0af76034f4cfcdc8aed"
+    },
+    {
+     "title": "Epizóda 11 – Vyhnanie z raja",
+     "date": "2012-03-19",
+     "embed": "HFaApEpMi3K",
+     "image": "https://img.joj.sk/r800x/d3b259a4138d0ba338980c388215883e"
+    },
+    {
+     "title": "Epizóda 13",
+     "date": "2012-03-21",
+     "embed": "D3CfTLW85p4",
+     "image": "https://img.joj.sk/r800x/25ced44af53811c8832c0fbae1a8fc8b"
+    },
+    {
+     "title": "Epizóda 14",
+     "date": "2012-03-22",
+     "embed": "ARdJuosaDBJ",
+     "image": "https://img.joj.sk/r800x/ed0eb3d2382d1ce3cca16298adc8a9cf"
+    },
+    {
+     "title": "Epizóda 15",
+     "date": "2012-03-23",
+     "embed": "3ii79ZbXXKd",
+     "image": "https://img.joj.sk/r800x/3d5fe7f6b286b30d7e9b657359dd35ac"
+    },
+    {
+     "title": "Epizóda 16 – Vyhnanie z raja",
+     "date": "2012-03-26",
+     "embed": "FAF58gNM66h",
+     "image": "https://img.joj.sk/r800x/91316cad3988d36c80112c7d57e1c98c"
+    },
+    {
+     "title": "Epizóda 17 – Prekvapenie",
+     "date": "2012-03-27",
+     "embed": "KDsqGB666BW",
+     "image": "https://img.joj.sk/r800x/fe44c2e099bb157dc0cef0cee1af6f6b"
+    },
+    {
+     "title": "Epizóda 18",
+     "date": "2012-03-28",
+     "embed": "FzMjmEtadNQ",
+     "image": "https://img.joj.sk/r800x/14f19733d0b62a844b18f221c209ca19"
+    },
+    {
+     "title": "Epizóda 19",
+     "date": "2012-03-29",
+     "embed": "5EWK0S35iyJ",
+     "image": "https://img.joj.sk/r800x/c753976e46ccce1c8d183d58a4d4ab4e"
+    },
+    {
+     "title": "Epizóda 20",
+     "date": "2012-03-30",
+     "embed": "Lw5iwvk0zJB",
+     "image": "https://img.joj.sk/r800x/a33e6cd11074a7994fc3541e282e24da"
+    },
+    {
+     "title": "Epizóda 21 – Vyhnanie z raja",
+     "date": "2012-04-02",
+     "embed": "1uGKMGjEDe2",
+     "image": "https://img.joj.sk/r800x/6923ac39f71c8a2e0fe11d55887191ef"
+    },
+    {
+     "title": "Epizóda 22 – Prekvapenie",
+     "date": "2012-04-03",
+     "embed": "sDJjrrxtIT",
+     "image": "https://img.joj.sk/r800x/3b884c5a0507bcf5d1cbbca5b41f921d"
+    },
+    {
+     "title": "Epizóda 23",
+     "date": "2012-04-04",
+     "embed": "JiRKMpri1LZ",
+     "image": "https://img.joj.sk/r800x/9172640cb6fa43ca438760c3888d65bd"
+    },
+    {
+     "title": "Epizóda 24",
+     "date": "2012-04-05",
+     "embed": "Hr9O9YbiRAD",
+     "image": "https://img.joj.sk/r800x/1495456a0f80344b0bf13fefcdd6cb5e"
+    },
+    {
+     "title": "Epizóda 25",
+     "date": "2012-04-06",
+     "embed": "Hi3bW2oupmE",
+     "image": "https://img.joj.sk/r800x/774e9dfeeed09126bbe9fc9d67e4b56a"
+    },
+    {
+     "title": "Epizóda 26",
+     "date": "2012-04-09",
+     "embed": "6WjjmAf54zY",
+     "image": "https://img.joj.sk/r800x/01c278b6ee2a8be0447bb83837cff9a8"
+    },
+    {
+     "title": "Epizóda 27",
+     "date": "2012-04-10",
+     "embed": "5fTq8yuFu3A",
+     "image": "https://img.joj.sk/r800x/83930546d59c88754760ea27c0bf79fa"
+    },
+    {
+     "title": "Epizóda 29",
+     "date": "2012-04-12",
+     "embed": "DnIYynQqWbt",
+     "image": "https://img.joj.sk/r800x/7a52c715125f0f438f0bc96165ac4e6d"
+    },
+    {
+     "title": "Epizóda 32 – Prekvapenie",
+     "date": "2012-04-17",
+     "embed": "4Hkv4wX7bsh",
+     "image": "https://img.joj.sk/r800x/cc0e8d4c12eb2542a5e533c06b1b2c13"
+    },
+    {
+     "title": "Epizóda 38",
+     "date": "2012-04-25",
+     "embed": "HTDuEdiZVxY",
+     "image": "https://img.joj.sk/r800x/a8a1c0ff0c944929b33229833226f44a"
+    },
+    {
+     "title": "Epizóda 40",
+     "date": "2012-04-27",
+     "embed": "8DCrRlxNUmH",
+     "image": "https://img.joj.sk/r800x/c44e985bde45d3fb0a1543fc96873c98"
+    },
+    {
+     "title": "Epizóda 43",
+     "date": "2012-05-02",
+     "embed": "52DCIOzFiNG",
+     "image": "https://img.joj.sk/r800x/248e14b6a810e9324066d5f191aed947"
+    },
+    {
+     "title": "Epizóda 45",
+     "date": "2012-05-04",
+     "embed": "HXa8DJhYM9T",
+     "image": "https://img.joj.sk/r800x/e0780fecf9abef76e9b5d3fe0387a553"
+    },
+    {
+     "title": "Epizóda 50",
+     "date": "2012-05-11",
+     "embed": "44PkKk35dpJ",
+     "image": "https://img.joj.sk/r800x/88e971e31e21c6f5222c6cbfa405ba84"
+    },
+    {
+     "title": "Epizóda 54",
+     "date": "2012-05-17",
+     "embed": "81hXV1dy3ca",
+     "image": "https://img.joj.sk/r800x/464caf901874c15e8f60a8718d8cfd83"
+    },
+    {
+     "title": "Epizóda 55",
+     "date": "2012-05-18",
+     "embed": "F7K4cGDJSzm",
+     "image": "https://img.joj.sk/r800x/e3587b0073583b22c4ea67c6faef0cde"
+    },
+    {
+     "title": "Epizóda 60",
+     "date": "2012-05-25",
+     "embed": "2JtjrABBWdD",
+     "image": "https://img.joj.sk/r800x/bb5b458c83686c23027b980f4f07f4ae"
+    },
+    {
+     "title": "Epizóda 62",
+     "date": "2012-05-29",
+     "embed": "BEOXOqH05Pc",
+     "image": "https://img.joj.sk/r800x/cb9c047b3d164bdc7f0fb267e313b8bc"
+    },
+    {
+     "title": "Epizóda 64",
+     "date": "2012-05-31",
+     "embed": "2DyqU34MdCg",
+     "image": "https://img.joj.sk/r800x/28967a7ead8e0d58d4c9fc61354a3d58"
+    },
+    {
+     "title": "Epizóda 65",
+     "date": "2012-06-01",
+     "embed": "B7BmA0LwsFF",
+     "image": "https://img.joj.sk/r800x/196228d04ed2e11fa84d0a3a17b03bf7"
+    },
+    {
+     "title": "Epizóda 67",
+     "date": "2012-06-05",
+     "embed": "Bil7fKUeJbc",
+     "image": "https://img.joj.sk/r800x/bdb9ce9533747e4d1f84f510b755ebeb"
+    },
+    {
+     "title": "Epizóda 74",
+     "date": "2012-06-14",
+     "embed": "F1kTPCmJ6dj",
+     "image": "https://img.joj.sk/r800x/dcaa446e7a65ba2dcf1e0abbb768701a"
+    },
+    {
+     "title": "Epizóda 75",
+     "date": "2012-06-15",
+     "embed": "2TvYwiscjsu",
+     "image": "https://img.joj.sk/r800x/0d5af54c724ba89db5e1ce64e42c62f5"
+    },
+    {
+     "title": "Noc v raji",
+     "date": "2012-06-15",
+     "embed": "4ViCF1GJ4PG",
+     "image": "https://img.joj.sk/r800x/42465555e64e1f5c8bb704b058c660d6"
+    },
+    {
+     "title": "Epizóda 76",
+     "date": "2012-06-18",
+     "embed": "4E7EAlklHnU",
+     "image": "https://img.joj.sk/r800x/fc50179fa71a28a2cb740fe13dfdcff8"
+    },
+    {
+     "title": "Epizóda 78",
+     "date": "2012-06-20",
+     "embed": "EcQ0K7HK9jM",
+     "image": "https://img.joj.sk/r800x/e23646cce3790288213ab194cba1422a"
+    },
+    {
+     "title": "Epizóda 79",
+     "date": "2012-06-21",
+     "embed": "ch52pp",
+     "image": "https://img.joj.sk/r800x/bd1253ee1b445b3d97eadcad96d96ae2"
+    },
+    {
+     "title": "Epizóda 80",
+     "date": "2012-06-22",
+     "embed": "10sxhdu",
+     "image": "https://img.joj.sk/r800x/3f3d6df92cef1dd4652a402131fde3e7"
+    },
+    {
+     "title": "Epizóda 81",
+     "date": "2012-06-25",
+     "embed": "1x13wsf",
+     "image": "https://img.joj.sk/r800x/3c386d01f05ea54c59760e3ce199ebb0"
+    },
+    {
+     "title": "Epizóda 82",
+     "date": "2012-06-26",
+     "embed": "1jcc3ib",
+     "image": "https://img.joj.sk/r800x/90de1b18b68257565015e367aed47c0c"
+    },
+    {
+     "title": "Epizóda 83",
+     "date": "2012-06-27",
+     "embed": "bih59x",
+     "image": "https://img.joj.sk/r800x/3c5529c7edab843d5691074059109785"
+    },
+    {
+     "title": "Epizóda 84",
+     "date": "2012-06-28",
+     "embed": "1ru3bqj",
+     "image": "https://img.joj.sk/r800x/9be35e27a9aadbcf2aa942553168ebd7"
+    },
+    {
+     "title": "Epizóda 86",
+     "date": "2012-07-02",
+     "embed": "3ryzww",
+     "image": "https://img.joj.sk/r800x/fa538e7f677adeceae2b125a3a6f8756"
+    },
+    {
+     "title": "Epizóda 87",
+     "date": "2012-07-03",
+     "embed": "aeobxj",
+     "image": "https://img.joj.sk/r800x/cc2d6676acd0dc927d0aaa9eb4ded896"
+    },
+    {
+     "title": "Epizóda 88",
+     "date": "2012-07-04",
+     "embed": "1o0zb6b",
+     "image": "https://img.joj.sk/r800x/99075098ba6a7e950cfc6951313c8568"
+    },
+    {
+     "title": "Semifinále",
+     "date": "2012-07-05",
+     "embed": "1uyfjl",
+     "image": "https://img.joj.sk/r800x/7b82ad944f9ee41e64843ec4041e2208"
+    },
+    {
+     "title": "Veľké finále o 50 000 eur",
+     "date": "2012-07-06",
+     "embed": "4ur2o0",
+     "image": "https://img.joj.sk/r800x/bc60980b0e90044ff21edc55fc78dc69"
+    }
+   ]
+  }
+ ]
+}

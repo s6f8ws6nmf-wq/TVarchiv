@@ -1,0 +1,563 @@
+{
+ "version": 3,
+ "updated": "2026-11-27",
+ "groups": [
+  {
+   "id": "us-tv",
+   "title": "Americké televízie",
+   "title_en": "US TV Channels",
+   "region": "USA TV",
+   "region_en": "US TV",
+   "live": true,
+   "cams": [
+    {
+     "name": "CNN Headlines",
+     "place": "CNN · 24/7",
+     "youtube": "GotlA1KKWoo"
+    },
+    {
+     "name": "ABC News Live",
+     "place": "ABC News · 24/7",
+     "youtube": "KQhNZQ_Uag8"
+    },
+    {
+     "name": "NBC News NOW",
+     "place": "NBC News",
+     "youtube": "k_ygu0jVZ3o"
+    },
+    {
+     "name": "Bloomberg Business News",
+     "place": "Bloomberg TV",
+     "youtube": "QB5BNdBFujE"
+    },
+    {
+     "name": "Yahoo Finance",
+     "place": "24/7",
+     "youtube": "KQp-e_XQnDE"
+    },
+    {
+     "name": "FOX Weather",
+     "place": "24/7",
+     "youtube": "wt6SIE7BXS8"
+    },
+    {
+     "name": "WeatherNation",
+     "place": "24/7",
+     "youtube": "3dDyjHc8DkA"
+    },
+    {
+     "name": "CBN News",
+     "place": "24/7",
+     "youtube": "OviZBygJBOQ"
+    },
+    {
+     "name": "Tampa Bay 28",
+     "place": "24/7",
+     "youtube": "MJKuobL_VjM"
+    },
+    {
+     "name": "NASA – ISS v HD",
+     "place": "Medzinárodná vesmírna stanica",
+     "youtube": "ROboUHfPUrU"
+    },
+    {
+     "name": "NASA – ISS živé video",
+     "place": "Medzinárodná vesmírna stanica",
+     "youtube": "M3HKLzjvKPc"
+    }
+   ]
+  },
+  {
+   "id": "sk-tatry",
+   "title": "Vysoké Tatry – priamy prenos",
+   "region": "Slovensko",
+   "cams": [
+    {
+     "name": "Lomnický štít 2634 m",
+     "place": "Vysoké Tatry",
+     "hls": "https://stream2.profi-net.sk:443/tmr//STREAM23.stream/playlist.m3u8"
+    },
+    {
+     "name": "Lomnické sedlo 2190 m",
+     "place": "Vysoké Tatry",
+     "hls": "https://stream2.profi-net.sk:443/tmr//STREAM44.stream/playlist.m3u8"
+    },
+    {
+     "name": "Solisko 1814 m",
+     "place": "Štrbské Pleso",
+     "hls": "https://stream2.profi-net.sk:443/tmr//STREAM31.stream/playlist.m3u8"
+    },
+    {
+     "name": "Skalnaté pleso I 1751 m",
+     "place": "Vysoké Tatry",
+     "hls": "https://stream2.profi-net.sk:443/tmr//STREAM30.stream/playlist.m3u8"
+    },
+    {
+     "name": "Skalnaté pleso II 1751 m",
+     "place": "Vysoké Tatry",
+     "hls": "https://stream2.profi-net.sk:443/tmr//STREAM29.stream/playlist.m3u8"
+    },
+    {
+     "name": "Hrebienok I 1285 m",
+     "place": "Starý Smokovec",
+     "hls": "https://stream2.profi-net.sk:443/tmr//STREAM14.stream/playlist.m3u8"
+    },
+    {
+     "name": "Hrebienok II 1285 m",
+     "place": "Starý Smokovec",
+     "hls": "https://stream2.profi-net.sk:443/tmr//STREAM15.stream/playlist.m3u8"
+    },
+    {
+     "name": "Štart 1173 m",
+     "place": "Tatranská Lomnica",
+     "hls": "https://stream2.profi-net.sk:443/tmr//STREAM34.stream/playlist.m3u8"
+    },
+    {
+     "name": "Tatranská Lomnica 904 m",
+     "place": "Vysoké Tatry",
+     "hls": "https://stream2.profi-net.sk:443/tmr//STREAM33.stream/playlist.m3u8"
+    }
+   ],
+   "title_en": "High Tatras – direct stream",
+   "region_en": "Slovakia"
+  },
+  {
+   "id": "sk-hory",
+   "title": "Slovensko – hory a strediská",
+   "region": "Slovensko",
+   "cams": [
+    {
+     "name": "Slovensko – panorámy 24/7",
+     "place": "feratel",
+     "youtube": "6V39eDpTyas"
+    },
+    {
+     "name": "Štrbské Pleso",
+     "place": "Hotel Crocus",
+     "youtube": "5QY49cON2yg"
+    },
+    {
+     "name": "Litmanová",
+     "place": "Litmanová Resort",
+     "youtube": "wEx7hPEWQkw"
+    },
+    {
+     "name": "Oravice",
+     "place": "Meander Oravice",
+     "youtube": "a2NzXPcX8hA"
+    },
+    {
+     "name": "Levoča – Nordic Centrum",
+     "place": "Levoča",
+     "youtube": "GENf8SJM_vY"
+    },
+    {
+     "name": "Švošov – kostol",
+     "place": "Fara Švošov",
+     "youtube": "aZlEdtngres"
+    }
+   ],
+   "title_en": "Slovakia – mountains & resorts",
+   "region_en": "Slovakia"
+  },
+  {
+   "id": "sk-mesta",
+   "title": "Slovensko – mestá",
+   "region": "Slovensko",
+   "cams": [
+    {
+     "name": "Bratislavský hrad",
+     "place": "eMeteo.sk",
+     "youtube": "Kycpb3_xCeo"
+    },
+    {
+     "name": "Bratislava – panoráma",
+     "place": "eMeteo.sk",
+     "youtube": "PZMvWDB6O0o"
+    },
+    {
+     "name": "Bratislava – nové centrum",
+     "place": "Bratislava",
+     "youtube": "5bpb3hDNDFk"
+    },
+    {
+     "name": "Bratislava – Vajnory, Malé Karpaty",
+     "place": "eMeteo.sk",
+     "youtube": "aRpBP7MaZzg"
+    },
+    {
+     "name": "Trenčín – Mierové námestie",
+     "place": "Mesto Trenčín",
+     "youtube": "9cB9TOdbI6A"
+    },
+    {
+     "name": "Trnava – Univerzitné námestie",
+     "place": "Mesto Trnava",
+     "youtube": "5Li5DaNk-00"
+    },
+    {
+     "name": "Modra #1",
+     "place": "Mesto Modra",
+     "youtube": "W3QR_9GQkG8"
+    },
+    {
+     "name": "Modra #2",
+     "place": "Mesto Modra",
+     "youtube": "_osIwrN7XLM"
+    },
+    {
+     "name": "Kežmarok – panoráma",
+     "place": "TV Kežmarok",
+     "youtube": "dKId6oX2c98"
+    }
+   ],
+   "title_en": "Slovakia – cities",
+   "region_en": "Slovakia"
+  },
+  {
+   "id": "cz",
+   "title": "Česko",
+   "region": "Česko",
+   "cams": [
+    {
+     "name": "Praha – hlavné nádražie",
+     "place": "SlowTV",
+     "youtube": "tmlE1ct0cYk"
+    },
+    {
+     "name": "Praha – letisko Václava Havla",
+     "place": "SlowTV",
+     "youtube": "Deo_lcwn8lk"
+    },
+    {
+     "name": "Ústí nad Orlicí – vlaky",
+     "place": "SlowTV",
+     "youtube": "gRdT0HnAd4I"
+    },
+    {
+     "name": "Cheb – námestie",
+     "place": "Mesto Cheb",
+     "youtube": "n2VD7ePyYM0"
+    }
+   ],
+   "title_en": "Czechia",
+   "region_en": "Czechia"
+  },
+  {
+   "id": "eu",
+   "title": "Európa",
+   "region": "Európa",
+   "cams": [
+    {
+     "name": "Benátky – Bazén sv. Marka",
+     "place": "Taliansko",
+     "youtube": "ASqGNET31VY"
+    },
+    {
+     "name": "Benátky – Canal Grande",
+     "place": "Taliansko",
+     "youtube": "r8N6IsoIkTk"
+    },
+    {
+     "name": "Benátky – rolling cam",
+     "place": "Taliansko",
+     "youtube": "a1mcaV3Sf9U"
+    },
+    {
+     "name": "Paríž – Eiffelova veža",
+     "place": "Francúzsko",
+     "youtube": "YkKGantlWH0"
+    },
+    {
+     "name": "Paríž – Sacré-Cœur",
+     "place": "Francúzsko",
+     "youtube": "-xzg3wujOVM"
+    },
+    {
+     "name": "Londýn – Abbey Road",
+     "place": "Anglicko",
+     "youtube": "zMCea32gpmg"
+    },
+    {
+     "name": "Mallorca",
+     "place": "Španielsko",
+     "youtube": "jtdyLykT_XY"
+    },
+    {
+     "name": "Tamariu",
+     "place": "Španielsko",
+     "youtube": "wiVzU1mcCTA"
+    },
+    {
+     "name": "Primošten",
+     "place": "Chorvátsko",
+     "youtube": "upOiG0CMlnw"
+    },
+    {
+     "name": "Rogoznica",
+     "place": "Chorvátsko",
+     "youtube": "iSbn8x3IUhs"
+    },
+    {
+     "name": "Rakúsko – panorámy 24/7",
+     "place": "feratel",
+     "youtube": "NIuO6hrFTrg"
+    },
+    {
+     "name": "Švajčiarske Alpy 24/7",
+     "place": "feratel",
+     "youtube": "enYFXf8u7Lc"
+    },
+    {
+     "name": "Lyžiarske strediská 24/7",
+     "place": "feratel",
+     "youtube": "NvDIicBR1s4"
+    },
+    {
+     "name": "Poľské hory – Tatry, Krkonoše",
+     "place": "WebCamera.pl",
+     "youtube": "W3Y2T66t--Y"
+    },
+    {
+     "name": "Európa – 280 miest",
+     "place": "Cam Nomad",
+     "youtube": "zmv6NPLg91U"
+    }
+   ],
+   "title_en": "Europe",
+   "region_en": "Europe"
+  },
+  {
+   "id": "usa",
+   "title": "USA",
+   "region": "USA",
+   "cams": [
+    {
+     "name": "Times Square 4K",
+     "place": "New York",
+     "youtube": "ZxCeWQ3Lcig"
+    },
+    {
+     "name": "Times Square Crossroads",
+     "place": "New York",
+     "youtube": "KHy_n-EMWY8"
+    },
+    {
+     "name": "Socha slobody",
+     "place": "New York",
+     "youtube": "o5Ie_LpZ9uk"
+    },
+    {
+     "name": "Brooklynský most",
+     "place": "New York",
+     "youtube": "tErYxn2UM5Y"
+    },
+    {
+     "name": "World Trade Center",
+     "place": "New York",
+     "youtube": "5C9oM7C2Q9k"
+    },
+    {
+     "name": "Chicago – Skydeck",
+     "place": "Chicago",
+     "youtube": "W9ghgZD6Ugw"
+    },
+    {
+     "name": "Washingtonov monument",
+     "place": "Washington, D.C.",
+     "youtube": "mG2gAWY_Guw"
+    },
+    {
+     "name": "New Orleans",
+     "place": "Louisiana",
+     "youtube": "xqdukYhcGEU"
+    },
+    {
+     "name": "Jackson Hole – námestie",
+     "place": "Wyoming",
+     "youtube": "B_waF26In9o"
+    },
+    {
+     "name": "Grand Teton",
+     "place": "Wyoming",
+     "youtube": "j-0fhrHzEiM"
+    },
+    {
+     "name": "Venice Beach",
+     "place": "Los Angeles",
+     "youtube": "EO_1LWqsCNE"
+    },
+    {
+     "name": "Kajmanské ostrovy",
+     "place": "Karibik",
+     "youtube": "YeEMPcYCbgQ"
+    }
+   ],
+   "title_en": "USA",
+   "region_en": "USA"
+  },
+  {
+   "id": "asia",
+   "title": "Ázia",
+   "region": "Ázia",
+   "cams": [
+    {
+     "name": "Tokio – Shibuya Crossing",
+     "place": "FNN",
+     "youtube": "dfVK7ld38Ys"
+    },
+    {
+     "name": "Tokio – Shibuya",
+     "place": "ANN",
+     "youtube": "5B4LmH4JbnY"
+    },
+    {
+     "name": "Tokio – Tokijský záliv",
+     "place": "Tokyo Views",
+     "youtube": "_k-5U7IeK8g"
+    },
+    {
+     "name": "Tokio – Shinjuku",
+     "place": "Japonsko",
+     "youtube": "6dp-bvQ7RWo"
+    },
+    {
+     "name": "Tokio – ulice 24/7",
+     "place": "Japan Walk",
+     "youtube": "L6wO1-U2RTY"
+    }
+   ],
+   "title_en": "Asia",
+   "region_en": "Asia"
+  },
+  {
+   "id": "nature",
+   "title": "Príroda a zvieratá",
+   "region": "Príroda",
+   "cams": [
+    {
+     "name": "Medvede – Brooks Falls",
+     "place": "Aljaška",
+     "youtube": "J7ZrIDvqlic"
+    },
+    {
+     "name": "Slony – Tembe",
+     "place": "Južná Afrika",
+     "youtube": "0P_LBKqVbfs"
+    },
+    {
+     "name": "Tropický útes",
+     "place": "explore.org",
+     "youtube": "DHUnz4dyb54"
+    },
+    {
+     "name": "Kapustňáky pod vodou",
+     "place": "Florida",
+     "youtube": "Fz6sl9YJZE0"
+    },
+    {
+     "name": "Orly – Decorah",
+     "place": "Iowa",
+     "youtube": "GGIE1E-kaMQ"
+    },
+    {
+     "name": "Vlky",
+     "place": "Minnesota",
+     "youtube": "5e4lsEe4Vew"
+    },
+    {
+     "name": "Orol filipínsky – hniezdo",
+     "place": "Filipíny",
+     "youtube": "m20bKZNdi98"
+    },
+    {
+     "name": "Mačiatka",
+     "place": "explore.org",
+     "youtube": "OOT6YlOYgaU"
+    },
+    {
+     "name": "Zvieratá v snehu",
+     "place": "Michigan",
+     "youtube": "TPGY7UYzbKw"
+    }
+   ],
+   "title_en": "Nature & animals",
+   "region_en": "Nature"
+  },
+  {
+   "id": "airports",
+   "title": "Letiská",
+   "region": "Letiská",
+   "live": true,
+   "cams": [
+    {
+     "name": "Praha – Letisko Václava Havla",
+     "place": "Česko",
+     "youtube": "Deo_lcwn8lk"
+    },
+    {
+     "name": "Londýn – Heathrow",
+     "place": "BIG JET TV",
+     "youtube": "uDBYuEV4zjI"
+    },
+    {
+     "name": "Londýn – Heathrow",
+     "place": "Flightradar24",
+     "youtube": "SgvpyjQX_HM"
+    },
+    {
+     "name": "Svätý Martin – Maho Beach",
+     "place": "Karibik",
+     "youtube": "2IQmpCXbOmM"
+    },
+    {
+     "name": "Lisabon",
+     "place": "Portugalsko",
+     "youtube": "DX4aYkEDcw4"
+    },
+    {
+     "name": "Málaga",
+     "place": "Španielsko",
+     "youtube": "A6R81wOlQqs"
+    },
+    {
+     "name": "Lanzarote",
+     "place": "Kanárske ostrovy",
+     "youtube": "AAlo3eCPVbk"
+    },
+    {
+     "name": "Los Angeles – LAX 24L/24R",
+     "place": "USA",
+     "youtube": "n4I0d44oBEs"
+    },
+    {
+     "name": "Los Angeles – LAX 25L/25R",
+     "place": "USA",
+     "youtube": "KzsNnyN8D_Q"
+    },
+    {
+     "name": "San Francisco – SFO",
+     "place": "USA",
+     "youtube": "sTVM6Sc80X0"
+    },
+    {
+     "name": "Las Vegas – LAS",
+     "place": "USA",
+     "youtube": "V7_orOtu-oo"
+    },
+    {
+     "name": "New York – LaGuardia",
+     "place": "USA",
+     "youtube": "T_QsY01tIK0"
+    },
+    {
+     "name": "Barbados – BGI",
+     "place": "Karibik",
+     "youtube": "XLDtjtfqIYw"
+    }
+   ],
+   "title_en": "Airports",
+   "region_en": "Airports"
+  }
+ ]
+}

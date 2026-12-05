@@ -1,0 +1,71 @@
+name: TVArchivTV
+options:
+  bundleIdPrefix: local.tvarchiv
+  deploymentTarget:
+    tvOS: "17.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "6.0.0"
+    CURRENT_PROJECT_VERSION: "18"
+targets:
+  TVArchivTV:
+    type: application
+    platform: tvOS
+    sources:
+      - Sources
+      - Resources
+    dependencies:
+      - target: TopShelf
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.tvarchiv.player
+        PRODUCT_NAME: "TV Archiv"
+        ASSETCATALOG_COMPILER_APPICON_NAME: "App Icon & Top Shelf Image"
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: "3"
+        CODE_SIGN_STYLE: Automatic
+    info:
+      path: Sources/Info.plist
+      properties:
+        CFBundleDisplayName: "TV Archív"
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundleDevelopmentRegion: sk
+        UIUserInterfaceStyle: Dark
+        UILaunchStoryboardName: LaunchScreen
+        UIRequiredDeviceCapabilities: [arm64]
+        LSApplicationQueriesSchemes: [youtube]
+        CFBundleURLTypes:
+          - CFBundleURLName: local.tvarchiv.player
+            CFBundleURLSchemes: [tvarchiv]
+  TopShelf:
+    type: tv-app-extension
+    platform: tvOS
+    sources:
+      - TopShelf
+      - path: Sources/Net.swift
+      - path: Sources/Site.swift
+      - path: Sources/L10n.swift
+      - path: Sources/Catalog.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.tvarchiv.player.topshelf
+        PRODUCT_NAME: TopShelf
+        TARGETED_DEVICE_FAMILY: "3"
+        CODE_SIGN_STYLE: Automatic
+    info:
+      path: TopShelf/Info.plist
+      properties:
+        CFBundleDisplayName: "TV Archív Top Shelf"
+        CFBundlePackageType: "XPC!"
+        CFBundleName: TopShelf
+        CFBundleExecutable: "$(EXECUTABLE_NAME)"
+        CFBundleIdentifier: "$(PRODUCT_BUNDLE_IDENTIFIER)"
+        CFBundleInfoDictionaryVersion: "6.0"
+        CFBundleDevelopmentRegion: sk
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.tv-top-shelf
+          NSExtensionPrincipalClass: "$(PRODUCT_MODULE_NAME).ContentProvider"
