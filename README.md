@@ -27,4 +27,14 @@ webové prehliadače, aplikácie púšťa – ak by sa to zmenilo, ostanú priam
 
 IPA zostavuje GitHub Actions (`.github/workflows/tv-archiv-tvos.yml`) na macOS s Xcode 26 a ukladá ho do `download/`.
 
+Na vlastnom Macu (Xcode 26 + Homebrew):
+
+```bash
+git clone https://github.com/s6f8ws6nmf-wq/TVarchiv.git
+cd TVarchiv
+./scripts/build-ipa.sh
+```
+
+Výsledok je v `download/TV-Archiv-tvOS.ipa`.
+
 Tvorca: **CREATIVISION s. r. o.**
