@@ -3,7 +3,11 @@ import Foundation
 /// HTTP klient. tv-archiv.sk má firewall, ktorý odmieta požiadavky bez „prehliadačových“ hlavičiek.
 enum Net {
     static let base = URL(string: "https://www.tv-archiv.sk")!
-    static let userAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15"
+    /// Aplikácia sa hlási pravdivo ako aplikácia na Apple TV (nie ako webový prehliadač).
+    static let userAgent: String = {
+        let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "6"
+        return "TVArchiv/\(v) (AppleTV; tvOS) CFNetwork"
+    }()
 
     static let session: URLSession = {
         let c = URLSessionConfiguration.default

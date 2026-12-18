@@ -339,7 +339,12 @@ enum Site {
 
     /// Vyhľadávanie (rovnaké ako našepkávač na stránke).
     static func search(_ query: String) async throws -> (shows: [ShowCard], videos: [VideoItem]) {
-        (await Catalog.search(query), [])
+        async let archiveTask = try? archiveSearch(query)
+        let direct = await Catalog.search(query)
+        let archive = await archiveTask
+        var seen = Set<String>()
+        let shows = ((archive?.shows ?? []) + direct).filter { seen.insert($0.path).inserted }
+        return (shows, archive?.videos ?? [])
     }
 
     static func archiveSearch(_ query: String) async throws -> (shows: [ShowCard], videos: [VideoItem]) {

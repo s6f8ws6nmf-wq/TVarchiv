@@ -6,8 +6,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "6.0.0"
-    CURRENT_PROJECT_VERSION: "18"
+    MARKETING_VERSION: "6.1.0"
+    CURRENT_PROJECT_VERSION: "19"
 targets:
   TVArchivTV:
     type: application

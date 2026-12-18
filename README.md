@@ -7,14 +7,15 @@ Aplikácia pre Apple TV (tvOS 17+, vzhľad Liquid Glass na tvOS 26) na pozeranie
 
 ## Obsah
 
-- **Relácie** – priame oficiálne archívy:
+- **Relácie** – tv-archiv.sk (TV JOJ, JOJ Plus, Markíza, Nova, Prima… a A – Z) a priame oficiálne archívy:
   - **STVR** – seriály, filmy, zábava, dokumenty, publicistika, spravodajstvo, šport, hudba…
   - **TV Lux** – všetky kategórie a relácie
   - **TV JOJ** – Hotel Paradise (57 epizód, prehrávač TV JOJ)
 - **Live** – webkamery (Slovensko a svet), živé TV (STVR, ČT, TV Lux), americké televízie, letiská
 - **Domov · Hľadať · Obľúbené · Nastavenia** (slovenčina / English)
 
-Aplikácia už nepoužíva tv-archiv.sk – stránka je za ochranou Cloudflare, ktorá aplikácie blokuje.
+Aplikácia sa k stránkam hlási pravdivo ako aplikácia na Apple TV. tv-archiv.sk overuje cez Cloudflare iba
+webové prehliadače, aplikácie púšťa – ak by sa to zmenilo, ostanú priame archívy STVR, TV Lux a Hotel Paradise.
 
 ## Inštalácia cez Sideloadly
 

@@ -2,10 +2,11 @@ import Foundation
 
 /// Priame oficiálne archívy (bez tv-archiv.sk): STVR, TV Lux a vstavané relácie (Hotel Paradise – prehrávač TV JOJ).
 enum Provider: String, Codable, CaseIterable {
-    case stvr, lux, joj
+    case archive, stvr, lux, joj
 
     var name: String {
         switch self {
+        case .archive: return "tv-archiv.sk"
         case .stvr: return "STVR"
         case .lux: return "TV Lux"
         case .joj: return "TV JOJ"
@@ -14,6 +15,7 @@ enum Provider: String, Codable, CaseIterable {
 
     var logo: String {
         switch self {
+        case .archive: return ""
         case .stvr: return "stvr.png"
         case .lux: return "lux2.png"
         case .joj: return "joj.png"
@@ -22,6 +24,7 @@ enum Provider: String, Codable, CaseIterable {
 
     var source: VideoSource {
         switch self {
+        case .archive: return .other
         case .stvr: return .stvr
         case .lux: return .lux
         case .joj: return .joj
@@ -63,7 +66,11 @@ enum Catalog {
             ("pre-greckokatolikov", "Pre gréckokatolíkov"), ("pre-nepocujucich", "Pre nepočujúcich"),
             ("mimoriadne-udalosti", "Mimoriadne udalosti")
         ]
-        return [Category(id: "joj:archiv", title: "Archív", provider: .joj, query: "")]
+        // tv-archiv.sk: stanice a abeceda (cesty na stránke)
+        let archive = Site.channels.map { Category(id: "archive:" + $0.path, title: $0.name, provider: .archive, query: $0.path) }
+            + Site.letters.map { Category(id: "archive:az-" + $0, title: $0.uppercased(), provider: .archive, query: "/-filter?pismena=" + $0) }
+        return archive
+            + [Category(id: "joj:archiv", title: "Archív", provider: .joj, query: "")]
             + stvr.map { Category(id: "stvr:" + $0.0, title: $0.1, provider: .stvr, query: $0.2) }
             + lux.map { Category(id: "lux:" + $0.0, title: $0.1, provider: .lux, query: $0.0) }
     }()
@@ -97,6 +104,8 @@ enum Catalog {
 
     static func shows(in cat: Category) async throws -> [ShowCard] {
         switch cat.provider {
+        case .archive:
+            return try await Site.shows(at: cat.query)
         case .joj:
             return bundledCards
         case .stvr:
@@ -147,6 +156,8 @@ enum Catalog {
         }
         let id = parts[1]
         switch provider {
+        case .archive:
+            return try await Site.archiveDetail(of: show)
         case .joj:
             guard let b = bundled.first(where: { $0.id == id }) else { return ShowDetail(card: show, description: "", groups: []) }
             let items = b.episodes.reversed().map { e -> VideoItem in
@@ -207,6 +218,18 @@ enum Catalog {
 
     /// STVR „Odporúčame“ (veľký pás) + sekcie archívu STVR ako police, Hotel Paradise.
     static func home() async throws -> HomeFeed {
+        async let archiveTask = try? Site.archiveHome()
+        let direct = try? await directHome()
+        let archive = await archiveTask
+        if archive == nil && direct == nil { throw Net.NetError.blocked }
+        var hero = archive?.hero ?? []
+        if hero.isEmpty { hero = direct?.hero ?? [] }
+        let shelves = (archive?.shelves ?? []) + (direct?.shelves ?? [])
+        return HomeFeed(hero: hero, shelves: shelves)
+    }
+
+    /// Domov z priamych archívov (STVR + Hotel Paradise).
+    static func directHome() async throws -> HomeFeed {
         let html = try await Net.text(URL(string: "https://www.stvr.sk/televizia/archiv")!, referer: "https://www.stvr.sk/")
         var hero: [HeroItem] = []
         var shelves: [Shelf] = []
@@ -255,6 +278,13 @@ enum Catalog {
 
     /// Najnovšie diely TV Lux.
     static func latest() async throws -> [VideoItem] {
+        async let archiveTask = try? Site.archiveLatest()
+        let lux = (try? await luxLatest()) ?? []
+        let archive = await archiveTask ?? []
+        return archive + lux
+    }
+
+    static func luxLatest() async throws -> [VideoItem] {
         let html = try await Net.text(URL(string: "https://www.tvlux.sk/archiv/najnovsie/")!, referer: "https://www.tvlux.sk/archiv")
         var out: [VideoItem] = []
         var seen = Set<String>()
@@ -289,7 +319,7 @@ enum Catalog {
         var all: [ShowCard] = bundledCards
         var seen = Set(all.map(\.path))
         await withTaskGroup(of: [ShowCard].self) { group in
-            for cat in categories where cat.provider != .joj {
+            for cat in categories where cat.provider == .stvr || cat.provider == .lux {
                 group.addTask { (try? await Catalog.shows(in: cat)) ?? [] }
             }
             for await list in group {

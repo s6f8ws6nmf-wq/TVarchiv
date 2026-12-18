@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Karta Relácie: kategórie priamych archívov (STVR, TV Lux, TV JOJ).
 struct BrowseView: View {
-    @AppStorage("browse.category") private var selected = "stvr:serialy"
+    @AppStorage("browse.category.v2") private var selected = "archive:/archiv-tv-joj"
     @State private var state: LoadState<[ShowCard]> = .loading
 
     private var category: Category {
@@ -20,20 +20,13 @@ struct BrowseView: View {
                             ChannelBadge(logo: p.logo)
                             Text(p.name).font(.headline).foregroundStyle(.secondary)
                         }
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            GlassGroup(spacing: 12) {
-                                HStack(spacing: 12) {
-                                    ForEach(cats) { c in
-                                        Button { selected = c.id } label: {
-                                            Text(tr(c.title)).lineLimit(1).fixedSize()
-                                        }
-                                        .glassButton(prominent: c.id == selected)
-                                    }
-                                }
-                            }
-                            .padding(.vertical, 16)
+                        if p == .archive {
+                            // stanice a abeceda v dvoch radoch
+                            chipRow(cats.filter { !$0.id.contains(":az-") })
+                            chipRow(cats.filter { $0.id.contains(":az-") })
+                        } else {
+                            chipRow(cats)
                         }
-                        .scrollClipDisabled()
                     }
                 }
 
@@ -51,6 +44,23 @@ struct BrowseView: View {
             .padding(.bottom, 80)
         }
         .task(id: selected) { await load() }
+    }
+
+    private func chipRow(_ cats: [Category]) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            GlassGroup(spacing: 12) {
+                HStack(spacing: 12) {
+                    ForEach(cats) { c in
+                        Button { selected = c.id } label: {
+                            Text(tr(c.title)).lineLimit(1).fixedSize()
+                        }
+                        .glassButton(prominent: c.id == selected)
+                    }
+                }
+            }
+            .padding(.vertical, 12)
+        }
+        .scrollClipDisabled()
     }
 
     private func load() async {
