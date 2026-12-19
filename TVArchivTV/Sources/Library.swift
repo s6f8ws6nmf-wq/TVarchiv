@@ -169,6 +169,20 @@ final class PlayerCenter: ObservableObject {
         }
     }
 
+    /// Otvorí inú aplikáciu na Apple TV cez jej URL schému (skúša postupne zoznam).
+    func openExternalApp(name: String, urls: [String]) {
+        func attempt(_ i: Int) {
+            guard i < urls.count, let u = URL(string: urls[i]) else {
+                message = trf("Aplikáciu %@ sa nepodarilo otvoriť. Nainštalujte si ju z App Store na Apple TV alebo ju otvorte ručne.", name)
+                return
+            }
+            UIApplication.shared.open(u, options: [:]) { ok in
+                if !ok { Task { @MainActor in attempt(i + 1) } }
+            }
+        }
+        attempt(0)
+    }
+
     func openYouTube(_ id: String) {
         let candidates = ["youtube://www.youtube.com/watch?v=\(id)", "youtube://watch/\(id)"]
         func attempt(_ i: Int) {

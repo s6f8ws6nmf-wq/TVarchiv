@@ -149,6 +149,11 @@ struct VideoItem: Identifiable, Hashable, Codable {
     /// Obrázok epizódy (priame zdroje) a relácia, ku ktorej patrí („stvr:8438“).
     var image: String? = nil
     var show: String? = nil
+    /// Jazyky zvuku, ak ich zdroj uvádza (SK, CZ, EN…).
+    var langs: [String]? = nil
+
+    /// Jazyky zvuku: z údajov zdroja (vlajky, pole language), inak podľa stanice; prázdne = nevieme.
+    var languages: [String] { langs ?? LangInfo.codes(source: source) }
 
     /// Dátum z názvu ako yyyymmdd.
     var dateKey: Int? {
@@ -439,8 +444,15 @@ enum Site {
             seen.insert(path)
             if groups[g] == nil { order.append(g) }
             let src = VideoSource.from(logo: logo)
+            // vlajky pri položke (flag-sk2.png, flag-cz2.png) = jazyk zvuku
+            var flags: [String] = []
+            for m in HTML.all("flag-([a-z]{2})2?\\.png", in: html) {
+                let code = LangInfo.code(forFlag: m[1])
+                if !flags.contains(code) { flags.append(code) }
+            }
             groups[g, default: []].append(VideoItem(path: path, title: title, showTitle: showTitle, source: src,
-                                                    logo: logo, kind: .from(group: g, source: src)))
+                                                    logo: logo, kind: .from(group: g, source: src),
+                                                    langs: flags.isEmpty ? nil : flags))
         }
         return order.map { EpisodeGroup(id: $0, items: groups[$0] ?? []) }.filter { !$0.items.isEmpty }
     }

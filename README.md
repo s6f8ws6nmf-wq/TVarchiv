@@ -11,6 +11,8 @@ Aplikácia pre Apple TV (tvOS 17+, vzhľad Liquid Glass na tvOS 26) na pozeranie
   - **STVR** – seriály, filmy, zábava, dokumenty, publicistika, spravodajstvo, šport, hudba…
   - **TV Lux** – všetky kategórie a relácie
   - **TV JOJ** – Hotel Paradise (57 epizód, prehrávač TV JOJ)
+- **Zadarmo** – filmy a seriály z verejnej domény z Internet Archive (bez DRM, bez prihlásenia, bez geo-blokov);
+  tlačidlá na otvorenie bezplatných služieb (Tubi, Pluto TV, Plex, Rakuten TV, Filmzie, YouTube) v ich vlastných aplikáciách
 - **Live** – webkamery (Slovensko a svet), živé TV (STVR, ČT, TV Lux), americké televízie, letiská
 - **Domov · Hľadať · Obľúbené · Nastavenia** (slovenčina / English)
 
@@ -36,5 +38,15 @@ cd TVarchiv
 ```
 
 Výsledok je v `download/TV-Archiv-tvOS.ipa`.
+
+## Jazyky na dlaždiciach
+
+Dlaždica ukazuje jazyk zvuku (SK, CZ, EN…) len tam, kde ho zdroj uvádza: vlajky na tv-archiv.sk, pole *language* v Internet Archive;
+pri STVR, TV Lux a JOJ je zvuk slovenský, pri Nove, Prime a ČT český. Ak zdroj jazyk neuvádza, nezobrazí sa nič.
+
+## VPN
+
+Aplikácia nemôže vytvoriť VPN pripojenie (bezplatné Apple ID cez Sideloadly nemá oprávnenie Network Extension). VPN zapnite
+na routeri alebo cez VPN aplikáciu z App Store.
 
 Tvorca: **CREATIVISION s. r. o.**

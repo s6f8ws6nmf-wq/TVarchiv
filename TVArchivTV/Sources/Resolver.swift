@@ -10,6 +10,8 @@ enum Playback {
 /// tv-archiv.sk video nehostí – vkladá oficiálne prehrávače televízií, z ktorých adresu zistíme tu.
 enum Resolver {
     static func resolve(path: String) async -> Playback {
+        // Internet Archive (verejná doména): "ia:<identifikátor>"
+        if path.hasPrefix("ia:") { return await InternetArchive.resolve(identifier: String(path.dropFirst(3))) }
         // priame zdroje: v ceste je rovno adresa prehrávača (STVR, TV JOJ, TV Lux…)
         if path.hasPrefix("http"), let url = URL(string: path) {
             return await resolveTarget(url, depth: 0)

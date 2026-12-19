@@ -316,3 +316,22 @@ struct TileBadges: View {
         .padding(14)
     }
 }
+
+
+/// Jazyky zvuku: malá sklenená kapsula („SK“, „SK · EN“).
+struct LangBadge: View {
+    let codes: [String]
+
+    var body: some View {
+        if !codes.isEmpty {
+            Text(codes.prefix(3).joined(separator: " · "))
+                .font(.system(size: 14, weight: .bold))
+                .tracking(0.8)
+                .foregroundStyle(.white)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .glassCapsule()
+                .shadow(color: .black.opacity(0.3), radius: 5, y: 2)
+        }
+    }
+}

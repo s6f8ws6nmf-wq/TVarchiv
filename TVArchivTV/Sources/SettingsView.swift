@@ -50,6 +50,10 @@ struct SettingsView: View {
                         ChannelBadge(logo: "joj.png")
                         Text(tr("Logo televízie, na ktorej relácia beží"))
                     }
+                    HStack(spacing: 20) {
+                        LangBadge(codes: ["SK", "EN"])
+                        Text(tr("Jazyk zvuku podľa zdroja (SK, CZ, EN…). Ak zdroj jazyk neuvádza, nezobrazí sa nič."))
+                    }
                 }
 
                 section(tr("Jazyk")) {

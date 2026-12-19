@@ -46,6 +46,10 @@ struct ShowTile: View {
                 TileBadges(logo: availability.logo(of: show),
                            kind: show.isVideo ? .full : availability.kind(of: show))
             }
+            .overlay(alignment: .bottomLeading) {
+                LangBadge(codes: LangInfo.codes(forShowPath: show.path, logo: availability.logo(of: show)))
+                    .padding(14)
+            }
             .reportsBackdrop(show.artwork)
     }
 }
@@ -80,6 +84,7 @@ struct VideoTile: View {
                             KindBadge(kind: item.contentKind)
                         }
                         Spacer()
+                        HStack { LangBadge(codes: item.languages); Spacer() }
                         if let entry, entry.fraction > 0.01, !entry.finished {
                             ProgressView(value: entry.fraction).tint(.white)
                         }
@@ -733,7 +738,10 @@ struct EpisodeTile: View {
                     if let entry, entry.fraction > 0.01, !entry.finished {
                         ProgressView(value: entry.fraction).tint(.white)
                     } else {
-                        ChannelBadge(logo: item.logo)
+                        HStack(spacing: 8) {
+                            ChannelBadge(logo: item.logo)
+                            LangBadge(codes: item.languages)
+                        }
                     }
                 }
                 .foregroundStyle(.white)

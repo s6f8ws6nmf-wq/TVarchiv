@@ -136,6 +136,31 @@ enum L10n {
             "This video is on YouTube. Please install the YouTube app on Apple TV (video ID: %@).",
         "Len s predplatným": "Subscription only",
         "Bez videí": "No videos",
+        "Zadarmo": "Free",
+        "Filmy a seriály z verejnej domény – bez DRM, bez prihlásenia a bez obmedzení podľa krajiny. Zdroj: Internet Archive (archive.org). Ide hlavne o anglické filmy; jazyk vidíte na dlaždici, ak ho zdroj uvádza.":
+            "Public-domain movies and series – no DRM, no login, no country restrictions. Source: Internet Archive (archive.org). Mostly English-language films; the language is shown on the tile when the source states it.",
+        "Celovečerné filmy (verejná doména)": "Feature films (public domain)",
+        "Klasické seriály": "Classic TV series",
+        "Animované filmy a kreslené seriály": "Animation and cartoons",
+        "Sci-fi a horory": "Sci-fi and horror",
+        "Nemé filmy": "Silent films",
+        "Archívne a dokumentárne filmy": "Archive and documentary films",
+        "Streamovacie služby – otvoria sa vo vlastnej aplikácii": "Streaming services – open in their own app",
+        "Filmy týchto služieb chráni DRM alebo prihlásenie, preto ich cudzia aplikácia prehrať nemôže. Tlačidlo otvorí ich oficiálnu aplikáciu; musí byť nainštalovaná na Apple TV a služba dostupná vo vašej krajine.":
+            "These services' movies are protected by DRM or a login, so a third-party app cannot play them. The button opens their official app; it must be installed on Apple TV and the service available in your country.",
+        "Filmy a seriály zadarmo s reklamami": "Free movies and series with ads",
+        "Živé kanály a filmy zadarmo": "Free live channels and movies",
+        "Zadarmo filmy, seriály a živé kanály": "Free movies, series and live channels",
+        "Sekcia Zadarmo (Free)": "The Free section",
+        "Filmy zadarmo s reklamami": "Free movies with ads",
+        "Filmy a seriály s reklamami": "Movies and series with ads",
+        "Aplikáciu %@ sa nepodarilo otvoriť. Nainštalujte si ju z App Store na Apple TV alebo ju otvorte ručne.":
+            "Could not open the %@ app. Install it from the App Store on Apple TV or open it manually.",
+        "Zahraničný obsah a VPN": "Foreign content and VPN",
+        "Táto aplikácia nemôže vytvoriť VPN pripojenie: aplikácia nainštalovaná cez Sideloadly s bezplatným Apple ID na to nemá oprávnenie. VPN zapnite na routeri, alebo si na Apple TV nainštalujte VPN aplikáciu z App Store (Proton VPN na Apple TV vyžaduje platený plán). Bezplatným VPN neodporúčame dôverovať: často sú pomalé, obmedzené a nevhodné na streamovanie. Obchádzanie regionálnych obmedzení môže byť v rozpore s podmienkami služieb.":
+            "This app cannot create a VPN connection: an app installed via Sideloadly with a free Apple ID is not entitled to do so. Turn on a VPN on your router, or install a VPN app from the App Store on Apple TV (Proton VPN on Apple TV requires a paid plan). We do not recommend trusting free VPNs: they are often slow, limited and unsuitable for streaming. Bypassing regional restrictions may violate the services' terms.",
+        "Jazyk zvuku podľa zdroja (SK, CZ, EN…). Ak zdroj jazyk neuvádza, nezobrazí sa nič.":
+            "Audio language as stated by the source (SK, CZ, EN…). If the source does not state it, nothing is shown.",
         "Epizódy": "Episodes",
         "Archív": "Archive",
         "Najnovšia epizóda": "Latest episode",
@@ -200,4 +225,36 @@ enum L10n {
         "Upozornenie": "Notice",
         "Webkamery a živé zábery z YouTube sa otvárajú v aplikácii YouTube.": "Webcams and live feeds from YouTube open in the YouTube app."
     ]
+}
+
+
+/// Jazyky zvuku zobrazované na dlaždiciach.
+enum LangInfo {
+    /// Jazyk podľa stanice (vysielateľ = jazyk zvuku v archíve); neznáme zdroje nemajú jazyk.
+    static func codes(source: VideoSource) -> [String] {
+        switch source {
+        case .joj, .markiza, .stvr, .lux: return ["SK"]
+        case .nova, .prima, .ct: return ["CZ"]
+        default: return []
+        }
+    }
+
+    static func codes(logo: String?) -> [String] {
+        guard let l = logo?.lowercased() else { return [] }
+        if l.hasPrefix("plus") || l.hasPrefix("dajto") || l.hasPrefix("doma") || l.hasPrefix("wau") { return ["SK"] }
+        return codes(source: .from(logo: logo))
+    }
+
+    static func codes(forShowPath path: String, logo: String?) -> [String] {
+        if path.hasPrefix("stvr:") || path.hasPrefix("lux:") || path.hasPrefix("joj:") { return ["SK"] }
+        return codes(logo: logo)
+    }
+
+    /// Vlajka na tv-archiv.sk (flag-sk2.png, flag-cz2.png…) → kód jazyka.
+    static func code(forFlag flag: String) -> String {
+        switch flag {
+        case "gb", "us", "en": return "EN"
+        default: return flag.uppercased()
+        }
+    }
 }

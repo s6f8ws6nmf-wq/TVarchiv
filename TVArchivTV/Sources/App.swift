@@ -57,6 +57,9 @@ struct RootView: View {
                 Stack { LiveView() }
                     .tabItem { Label(tr("Live"), systemImage: "dot.radiowaves.left.and.right") }
                     .tag("live")
+                Stack { FreeView() }
+                    .tabItem { Label(tr("Zadarmo"), systemImage: "gift.fill") }
+                    .tag("free")
                 Stack { SettingsView() }
                     .tabItem { Label(tr("Nastavenia"), systemImage: "gearshape.fill") }
                     .tag("settings")
@@ -77,7 +80,7 @@ struct RootView: View {
             // tvarchiv://tab/<live|shows|search|settings> z Top Shelf
             if url.host == "tab" {
                 let t = url.lastPathComponent
-                if ["home", "shows", "search", "favorites", "live", "settings"].contains(t) { tab = t }
+                if ["home", "shows", "search", "favorites", "live", "free", "settings"].contains(t) { tab = t }
                 return
             }
             guard let item = library.item(forDeepLink: url) else { return }
