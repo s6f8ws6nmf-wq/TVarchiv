@@ -66,6 +66,12 @@ final class VideoPlayerController: AVPlayerViewController {
     private var statusObservation: NSKeyValueObservation?
     private var jumpObserver: NSObjectProtocol?
     private var driftTimer: Timer?
+    private var isHLS = false
+    /// Posun zvuku je zabudovaný priamo v položke (MP4) – netreba druhý prehrávač.
+    private var shiftedInComposition = false
+    private var audioReadyObservation: NSKeyValueObservation?
+    /// Obraz sme zastavili, kým sa zvuk (druhý prehrávač) nenačíta.
+    private var holdForAudio = false
 
     init(item: VideoItem, library: Library) {
         self.item = item
@@ -81,28 +87,74 @@ final class VideoPlayerController: AVPlayerViewController {
         allHeaders["User-Agent"] = Net.userAgent
         streamURL = url
         streamHeaders = allHeaders
-        let asset = AVURLAsset(url: url, options: ["AVURLAssetHTTPHeaderFieldsKey": allHeaders])
-        let playerItem = AVPlayerItem(asset: asset)
-        playerItem.externalMetadata = metadata()
-        let player = AVPlayer(playerItem: playerItem)
-        self.player = player
+        isHLS = url.absoluteString.lowercased().contains(".m3u8")
+        audioOffset = AudioSync.saved(for: item.showPath)
         pictureMode = PictureMode.saved(for: item.showPath)
+
+        let player = AVPlayer()
+        self.player = player
         applyPictureMode()
-        if start > 0 { player.seek(to: CMTime(seconds: start, preferredTimescale: 600)) }
         timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 5, preferredTimescale: 600),
                                                       queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.saveProgress() }
         }
-        audioOffset = AudioSync.saved(for: item.showPath)
         statusObservation = player.observe(\.timeControlStatus, options: [.new]) { [weak self] _, _ in
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.resyncAudio() } }
         }
         jumpObserver = NotificationCenter.default.addObserver(forName: AVPlayerItem.timeJumpedNotification,
-                                                              object: playerItem, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.resyncAudio() }
+                                                              object: nil, queue: .main) { [weak self] note in
+            // len preskočenie času obrazu (nie vlastné preskočenie zvukového prehrávača – tým by vznikla slučka)
+            let jumped = note.object as? AVPlayerItem
+            MainActor.assumeIsolated {
+                guard let self, let jumped, jumped === self.player?.currentItem else { return }
+                self.resyncAudio()
+            }
         }
-        configureAudioSync()
-        player.play()
+        Task { @MainActor in
+            let playerItem = await self.makeItem(url: url)
+            player.replaceCurrentItem(with: playerItem)
+            if start > 0 { _ = await player.seek(to: CMTime(seconds: start, preferredTimescale: 600)) }
+            self.configureAudioSync()
+            player.play()
+        }
+    }
+
+    /// Vytvorí položku prehrávača. Pri posune zvuku a súbore MP4 sa zvuk posunie priamo v jednej položke
+    /// (bez druhého sťahovania videa); pri HLS ostáva druhý prehrávač len pre zvuk.
+    private func makeItem(url: URL) async -> AVPlayerItem {
+        let asset = AVURLAsset(url: url, options: ["AVURLAssetHTTPHeaderFieldsKey": streamHeaders])
+        var playerItem = AVPlayerItem(asset: asset)
+        shiftedInComposition = false
+        if abs(audioOffset) >= 0.001, !isHLS, let shifted = await shiftedItem(asset: asset, offset: audioOffset) {
+            playerItem = shifted
+            shiftedInComposition = true
+        }
+        playerItem.externalMetadata = metadata()
+        return playerItem
+    }
+
+    /// Obraz a zvuk z toho istého súboru, zvuk časovo posunutý (kladné = zvuk neskôr).
+    private func shiftedItem(asset: AVURLAsset, offset: Double) async -> AVPlayerItem? {
+        do {
+            let duration = try await asset.load(.duration)
+            guard duration.isNumeric, duration.seconds > 2,
+                  let video = try await asset.loadTracks(withMediaType: .video).first,
+                  let audio = try await asset.loadTracks(withMediaType: .audio).first else { return nil }
+            let comp = AVMutableComposition()
+            guard let cv = comp.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid),
+                  let ca = comp.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) else { return nil }
+            let off = CMTime(seconds: abs(offset), preferredTimescale: 600)
+            try cv.insertTimeRange(CMTimeRange(start: .zero, duration: duration), of: video, at: .zero)
+            cv.preferredTransform = try await video.load(.preferredTransform)
+            if offset > 0 {
+                try ca.insertTimeRange(CMTimeRange(start: .zero, duration: duration - off), of: audio, at: off)
+            } else {
+                try ca.insertTimeRange(CMTimeRange(start: off, duration: duration - off), of: audio, at: .zero)
+            }
+            return AVPlayerItem(asset: comp)
+        } catch {
+            return nil
+        }
     }
 
     private func applyPictureMode() {
@@ -118,31 +170,56 @@ final class VideoPlayerController: AVPlayerViewController {
 
     private func configureAudioSync() {
         guard let player else { return }
-        if abs(audioOffset) < 0.001 {
-            stopAudioPlayer()
+        stopAudioPlayer()
+        if abs(audioOffset) < 0.001 || shiftedInComposition {
             player.isMuted = false
             return
         }
-        if audioPlayer == nil, let url = streamURL {
-            let asset = AVURLAsset(url: url, options: ["AVURLAssetHTTPHeaderFieldsKey": streamHeaders])
-            let item = AVPlayerItem(asset: asset)
-            item.preferredPeakBitRate = 1 // pri HLS stačí najnižšia kvalita – berieme z nej len zvuk
-            let a = AVPlayer(playerItem: item)
-            a.automaticallyWaitsToMinimizeStalling = false
-            audioPlayer = a
-            driftTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
-                MainActor.assumeIsolated { self?.checkDrift() }
-            }
+        // HLS (alebo MP4 sa nepodarilo posunúť): druhý prehrávač len pre zvuk
+        guard let url = streamURL else { return }
+        let asset = AVURLAsset(url: url, options: ["AVURLAssetHTTPHeaderFieldsKey": streamHeaders])
+        let audioItem = AVPlayerItem(asset: asset)
+        audioItem.preferredPeakBitRate = 1 // pri HLS stačí najnižšia kvalita – berieme z nej len zvuk
+        let a = AVPlayer(playerItem: audioItem)
+        a.automaticallyWaitsToMinimizeStalling = false
+        audioPlayer = a
+        audioReadyObservation = audioItem.observe(\.isPlaybackLikelyToKeepUp, options: [.new]) { [weak self] it, _ in
+            let ready = it.isPlaybackLikelyToKeepUp
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.audioBufferChanged(ready: ready) } }
+        }
+        driftTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.checkDrift() }
         }
         player.isMuted = true
         resyncAudio()
     }
 
-    private func stopAudioPlayer() {
+    private func stopAudioPlayer(resume: Bool = true) {
         driftTimer?.invalidate()
         driftTimer = nil
+        audioReadyObservation = nil
         audioPlayer?.pause()
         audioPlayer = nil
+        if holdForAudio {
+            holdForAudio = false
+            if resume { player?.play() }
+        }
+    }
+
+    /// Keď sa zvuk (druhý prehrávač) zasekne, obraz počká, aby zvuk nevypadol; potom pokračujú spolu.
+    private func audioBufferChanged(ready: Bool) {
+        guard let player, audioPlayer != nil else { return }
+        if !ready {
+            if player.timeControlStatus == .playing {
+                holdForAudio = true
+                player.pause()
+            }
+        } else if holdForAudio {
+            holdForAudio = false
+            player.play()
+        } else {
+            resyncAudio()
+        }
     }
 
     /// Nastaví zvukový prehrávač na čas obrazu mínus posun a spustí ho v rovnakom okamihu.
@@ -186,8 +263,27 @@ final class VideoPlayerController: AVPlayerViewController {
     private func setAudioOffset(_ value: Double) {
         audioOffset = (value * 1000).rounded() / 1000
         AudioSync.save(audioOffset, for: item.showPath)
-        configureAudioSync()
         rebuildMenus()
+        if isHLS {
+            if abs(audioOffset) < 0.001 || audioPlayer == nil { configureAudioSync() } else { resyncAudio() }
+        } else {
+            Task { @MainActor in await self.reloadItem() }
+        }
+    }
+
+    /// Znovu vytvorí položku s novým posunom zvuku a pokračuje od rovnakého miesta.
+    private func reloadItem() async {
+        guard let player, let url = streamURL else { return }
+        let wasPlaying = player.timeControlStatus != .paused
+        let position = player.currentTime()
+        player.pause()
+        stopAudioPlayer(resume: false)
+        player.isMuted = false
+        let newItem = await makeItem(url: url)
+        player.replaceCurrentItem(with: newItem)
+        _ = await player.seek(to: position, toleranceBefore: .zero, toleranceAfter: .zero)
+        configureAudioSync()
+        if wasPlaying { player.play() }
     }
 
     private func audioSyncMenu() -> UIMenu {
@@ -251,7 +347,7 @@ final class VideoPlayerController: AVPlayerViewController {
             statusObservation = nil
             if let jumpObserver { NotificationCenter.default.removeObserver(jumpObserver) }
             jumpObserver = nil
-            stopAudioPlayer()
+            stopAudioPlayer(resume: false)
         }
     }
 

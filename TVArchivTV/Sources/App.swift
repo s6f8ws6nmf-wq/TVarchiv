@@ -1,4 +1,5 @@
 import SwiftUI
+import AVFoundation
 
 @main
 struct TVArchivApp: App {
@@ -8,6 +9,9 @@ struct TVArchivApp: App {
     @StateObject private var availability = Availability()
 
     init() {
+        // relácia pre filmy: stabilný zvuk, bez prerušení systémovými zvukmi
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
+        try? AVAudioSession.sharedInstance().setActive(true)
         let lib = Library()
         _library = StateObject(wrappedValue: lib)
         _player = StateObject(wrappedValue: PlayerCenter(library: lib))
