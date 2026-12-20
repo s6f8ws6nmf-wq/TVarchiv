@@ -74,6 +74,24 @@ jobs:
           name: TV-Archiv-tvOS
           path: TVArchivTV/TV-Archiv-tvOS.ipa
 
+      - name: Vydať release (stály odkaz na najnovšie IPA)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd TVArchivTV
+          APPN=$(ls Payload | head -1)
+          VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "Payload/$APPN/Info.plist")
+          TAG="v${VERSION}-b${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" TV-Archiv-tvOS.ipa \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "TV Archív $VERSION" \
+            --notes "Nepodpísané IPA pre Apple TV (tvOS 17+) na inštaláciu cez Sideloadly. Zostava $GITHUB_RUN_NUMBER, commit ${GITHUB_SHA::7}." \
+            --latest
+          # ponechať len posledných 5 vydaní
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '.[5:][].tagName' | while read -r t; do
+            gh release delete "$t" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
+          done
+
       - name: Uložiť IPA do repozitára (download/)
         run: |
           BRANCH="${GITHUB_REF_NAME}"

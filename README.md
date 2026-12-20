@@ -3,7 +3,8 @@
 Aplikácia pre Apple TV (tvOS 17+, vzhľad Liquid Glass na tvOS 26) na pozeranie archívov slovenských televízií,
 živého vysielania a webkamier.
 
-**Stiahnuť IPA:** [`download/TV-Archiv-tvOS.ipa`](download/TV-Archiv-tvOS.ipa) – nepodpísané, inštalácia cez Sideloadly.
+**Stiahnuť IPA (vždy najnovšie):** [releases/latest/download/TV-Archiv-tvOS.ipa](https://github.com/s6f8ws6nmf-wq/TVarchiv/releases/latest/download/TV-Archiv-tvOS.ipa)
+(všetky vydania: [Releases](https://github.com/s6f8ws6nmf-wq/TVarchiv/releases/latest)) – nepodpísané, inštalácia cez Sideloadly.
 
 ## Obsah
 
