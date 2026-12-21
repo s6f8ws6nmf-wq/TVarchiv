@@ -250,14 +250,33 @@ final class VideoPlayerController: AVPlayerViewController {
         audio.setRate(rate, time: CMTime(seconds: target, preferredTimescale: 600), atHostTime: host)
     }
 
+    private var audioFailures = 0
+
+    /// Kontrola každé 2 s. Zvuk nesmie nikdy ostať ticho: ak druhý prehrávač prestane hrať, po 3 kontrolách
+    /// (6 s) sa vrátime k zvuku hlavného prehrávača (aj keď nie je presne zosúladený).
     private func checkDrift() {
-        guard let player, let audio = audioPlayer, player.timeControlStatus == .playing else { return }
+        guard let player, let audio = audioPlayer, player.timeControlStatus == .playing, !holdForAudio else {
+            audioFailures = 0
+            return
+        }
+        if audio.timeControlStatus != .playing {
+            audioFailures += 1
+            if audioFailures >= 3 { fallbackToVideoAudio() } else { resyncAudio() }
+            return
+        }
+        audioFailures = 0
         let expected = player.currentTime().seconds - audioOffset
         let actual = audio.currentTime().seconds
         guard expected.isFinite, actual.isFinite else { return }
-        if audio.timeControlStatus != .playing || abs(actual - expected) > 0.06 {
-            resyncAudio()
-        }
+        // tolerancia 0,3 s – prísnejšie zosúlaďovanie (60 ms) zvuk neustále prerušovalo
+        if abs(actual - expected) > 0.3 { resyncAudio() }
+    }
+
+    /// Núdzový režim: zvuk z hlavného prehrávača (bez posunu), len aby nebolo ticho.
+    private func fallbackToVideoAudio() {
+        audioFailures = 0
+        player?.isMuted = false
+        stopAudioPlayer(resume: false)
     }
 
     private func setAudioOffset(_ value: Double) {
