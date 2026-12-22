@@ -73,6 +73,11 @@ final class VideoPlayerController: AVPlayerViewController {
     /// Obraz sme zastavili, kým sa zvuk (druhý prehrávač) nenačíta.
     private var holdForAudio = false
     private let meter = AudioMeter()
+    private var loader: ChunkLoader?
+    private var loaderFailed = false
+    private var startAt: Double = 0
+    private var itemStatusObservation: NSKeyValueObservation?
+    private var bufferObserver: Any?
     private var audioGuard: AudioGuard?
 
     init(item: VideoItem, library: Library) {
@@ -89,6 +94,7 @@ final class VideoPlayerController: AVPlayerViewController {
         allHeaders["User-Agent"] = Net.userAgent
         streamURL = url
         streamHeaders = allHeaders
+        startAt = start
         isHLS = url.absoluteString.lowercased().contains(".m3u8")
         audioOffset = AudioSync.saved(for: item.showPath)
         pictureMode = PictureMode.saved(for: item.showPath)
@@ -101,7 +107,11 @@ final class VideoPlayerController: AVPlayerViewController {
             MainActor.assumeIsolated { self?.saveProgress() }
         }
         statusObservation = player.observe(\.timeControlStatus, options: [.new]) { [weak self] _, _ in
-            DispatchQueue.main.async { MainActor.assumeIsolated { self?.resyncAudio() } }
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.updateLoader(); self?.resyncAudio() } }
+        }
+        bufferObserver = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 1, preferredTimescale: 600),
+                                                        queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.updateLoader() }
         }
         jumpObserver = NotificationCenter.default.addObserver(forName: AVPlayerItem.timeJumpedNotification,
                                                               object: nil, queue: .main) { [weak self] note in
@@ -129,13 +139,37 @@ final class VideoPlayerController: AVPlayerViewController {
         }
     }
 
+    private func updateLoader() {
+        guard let loader, let player, let it = player.currentItem else { return }
+        let d = it.duration.seconds
+        loader.update(played: d > 0 ? it.currentTime().seconds / d : 0,
+                      starving: !it.isPlaybackLikelyToKeepUp || player.timeControlStatus == .waitingToPlayAtSpecifiedRate)
+    }
+
+    /// Sťahovanie po častiach zlyhalo – jeden pokus priamo, tak ako predtým.
+    private func itemFailed(_ reason: String) {
+        PlaybackLog.add("Prehrávanie zlyhalo: \(reason)")
+        guard loader != nil, !loaderFailed, !closed else { return }
+        loaderFailed = true
+        Task { @MainActor in
+            await self.reloadItem()
+            self.player?.play()
+        }
+    }
+
     private var closed = false
     fileprivate var barVisible = false
 
     /// Vytvorí položku prehrávača. Pri posune zvuku a súbore MP4 sa zvuk posunie priamo v jednej položke
     /// (bez druhého sťahovania videa); pri HLS ostáva druhý prehrávač len pre zvuk.
     private func makeItem(url: URL) async -> AVPlayerItem {
-        let asset = AVURLAsset(url: url, options: ["AVURLAssetHTTPHeaderFieldsKey": streamHeaders])
+        loader?.cancel()
+        loader = nil
+        var asset = AVURLAsset(url: url, options: ["AVURLAssetHTTPHeaderFieldsKey": streamHeaders])
+        if !isHLS, !loaderFailed {
+            let l = ChunkLoader(url: url, headers: streamHeaders)
+            if let a = l.makeAsset() { asset = a; loader = l }
+        }
         var playerItem = AVPlayerItem(asset: asset)
         shiftedInComposition = false
         if abs(audioOffset) >= 0.001, !isHLS, let shifted = await shiftedItem(asset: asset, offset: audioOffset) {
@@ -144,6 +178,11 @@ final class VideoPlayerController: AVPlayerViewController {
         }
         playerItem.externalMetadata = metadata()
         if !isHLS { await meter.attach(to: playerItem) }
+        itemStatusObservation = playerItem.observe(\.status, options: [.new, .initial]) { [weak self] it, _ in
+            guard it.status == .failed else { return }
+            let reason = it.error?.localizedDescription ?? "?"
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.itemFailed(reason) } }
+        }
         return playerItem
     }
 
@@ -308,7 +347,9 @@ final class VideoPlayerController: AVPlayerViewController {
     private func reloadItem() async {
         guard let player, let url = streamURL else { return }
         let wasPlaying = player.timeControlStatus != .paused
-        let position = player.currentTime()
+        var position = player.currentTime()
+        if !position.isNumeric || position.seconds < 1 { position = CMTime(seconds: startAt, preferredTimescale: 600) }
+        startAt = 0
         player.pause()
         stopAudioPlayer(resume: false)
         player.isMuted = false
@@ -381,6 +422,11 @@ final class VideoPlayerController: AVPlayerViewController {
         super.viewWillDisappear(animated)
         if isBeingDismissed {
             closed = true
+            if let bufferObserver { player?.removeTimeObserver(bufferObserver) }
+            bufferObserver = nil
+            itemStatusObservation = nil
+            loader?.cancel()
+            loader = nil
             audioGuard?.stop()
             audioGuard = nil
             saveProgress(force: true)
