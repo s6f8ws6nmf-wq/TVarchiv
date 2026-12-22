@@ -120,13 +120,17 @@ final class VideoPlayerController: AVPlayerViewController {
             player.play()
             guard !self.closed, !self.item.path.hasPrefix("live:") else { return }
             PlaybackLog.add("Prehrávam \(self.isHLS ? "HLS" : "MP4") \(url.host ?? ""), posun \(Int(self.audioOffset * 1000)) ms, \(AudioGuard.outputs)")
-            self.audioGuard = AudioGuard(player: player, meter: self.meter) { [weak self] in
-                self?.audioPlayer != nil
-            }
+            self.delegate = self
+            self.audioGuard = AudioGuard(
+                player: player, meter: self.meter,
+                isBusy: { [weak self] in self?.audioPlayer != nil },
+                controlsVisible: { [weak self] in self?.barVisible ?? false },
+                suppressControls: { [weak self] hide in self?.showsPlaybackControls = !hide })
         }
     }
 
     private var closed = false
+    fileprivate var barVisible = false
 
     /// Vytvorí položku prehrávača. Pri posune zvuku a súbore MP4 sa zvuk posunie priamo v jednej položke
     /// (bez druhého sťahovania videa); pri HLS ostáva druhý prehrávač len pre zvuk.
@@ -405,6 +409,14 @@ final class VideoPlayerController: AVPlayerViewController {
             meta(.iTunesMetadataTrackSubTitle, show),
             meta(.commonIdentifierDescription, [show, item.source.name].filter { !$0.isEmpty }.joined(separator: " · "))
         ]
+    }
+}
+
+extension VideoPlayerController: AVPlayerViewControllerDelegate {
+    func playerViewController(_ playerViewController: AVPlayerViewController,
+                              willTransitionToVisibilityOfTransportBar visible: Bool,
+                              with coordinator: AVPlayerViewControllerAnimationCoordinator) {
+        barVisible = visible
     }
 }
 

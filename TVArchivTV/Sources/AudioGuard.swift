@@ -24,6 +24,7 @@ final class AudioMeter {
     private let lock = NSLock()
     private var callback: TimeInterval = 0
     private var sound: TimeInterval = 0
+    private var loud: TimeInterval = 0
     fileprivate var isFloat = false
 
     /// Čas posledného odberu vzoriek a posledného nenulového zvuku (0 = ešte nebol).
@@ -32,11 +33,18 @@ final class AudioMeter {
         return (callback, sound)
     }
 
-    fileprivate func note(hasSound: Bool) {
+    /// Aspoň 0,3 s je v zázname takmer ticho – vhodná chvíľa na nepočuteľnú obnovu.
+    var isQuiet: Bool {
+        lock.lock(); defer { lock.unlock() }
+        return ProcessInfo.processInfo.systemUptime - loud > 0.3
+    }
+
+    fileprivate func note(hasSound: Bool, isLoud: Bool) {
         let now = ProcessInfo.processInfo.systemUptime
         lock.lock(); defer { lock.unlock() }
         callback = now
         if hasSound { sound = now }
+        if isLoud { loud = now }
     }
 
     /// Pripojí merač k zvukovej stope položky.
@@ -72,16 +80,22 @@ final class AudioMeter {
                 guard MTAudioProcessingTapGetSourceAudio(tap, frames, buffers, flagsOut, nil, framesOut) == noErr else { return }
                 let m = Unmanaged<AudioMeter>.fromOpaque(MTAudioProcessingTapGetStorage(tap)).takeUnretainedValue()
                 var hasSound = !m.isFloat   // neznámy formát: ticho nevieme posúdiť
+                var isLoud = !m.isFloat
                 if m.isFloat {
                     for b in UnsafeMutableAudioBufferListPointer(buffers) {
                         guard let d = b.mData?.assumingMemoryBound(to: Float.self) else { continue }
                         let n = Int(b.mDataByteSize) / 4
                         var i = 0
-                        while i < n { if abs(d[i]) > 0.00001 { hasSound = true; break }; i += 8 }
-                        if hasSound { break }
+                        while i < n {
+                            let v = abs(d[i])
+                            if v > 0.00001 { hasSound = true }
+                            if v > 0.02 { isLoud = true; break }
+                            i += 8
+                        }
+                        if isLoud { break }
                     }
                 }
-                m.note(hasSound: hasSound)
+                m.note(hasSound: hasSound, isLoud: isLoud)
             })
         var tap: T?
         let status = create(kCFAllocatorDefault, &callbacks, kMTAudioProcessingTapCreationFlag_PostEffects, &tap)
@@ -103,6 +117,10 @@ final class AudioGuard {
     private let meter: AudioMeter
     /// Zvuk z druhého prehrávača (posun pri HLS) má vlastnú kontrolu – strážca vtedy nezasahuje.
     private let isBusy: () -> Bool
+    /// true = lišta prehrávača je zobrazená (vtedy preventívnu obnovu odložíme).
+    private let controlsVisible: () -> Bool
+    /// Skryje/povolí ovládacie prvky, aby sa pri obnove nezobrazila lišta.
+    private let suppressControls: (Bool) -> Void
     private var timer: Timer?
     private var observers: [NSObjectProtocol] = []
     private var playingSince: TimeInterval?
@@ -110,11 +128,14 @@ final class AudioGuard {
     private var refreshing = false
     private var failures = 0
 
-    init(player: AVPlayer, meter: AudioMeter, isBusy: @escaping () -> Bool) {
+    init(player: AVPlayer, meter: AudioMeter, isBusy: @escaping () -> Bool,
+         controlsVisible: @escaping () -> Bool, suppressControls: @escaping (Bool) -> Void) {
         self.player = player
         self.meter = meter
         self.isBusy = isBusy
-        timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+        self.controlsVisible = controlsVisible
+        self.suppressControls = suppressControls
+        timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
         observe(.AVPlayerItemPlaybackStalled) { _ in "Prerušenie streamu (stall)" }
@@ -174,10 +195,14 @@ final class AudioGuard {
             failures = 0
         }
         let m = AudioGuard.minutes
-        if m > 0, now - lastRefresh >= Double(m) * 60 { refresh(nil) }
+        let overdue = now - lastRefresh - Double(m) * 60
+        guard m > 0, overdue >= 0, !controlsVisible() else { return }
+        // počkať na tiché miesto (najviac minútu); pri HLS hlasitosť nepoznáme
+        if last.callback == 0 || meter.isQuiet || overdue > 60 { refresh(nil) }
     }
 
-    /// Krátka pauza a play (0,1 s) – to isté, čo pomáha ručne na ovládači.
+    /// Pauza a play na jednu snímku (0,04 s) – to isté, čo pomáha ručne na ovládači, ale nebadane.
+    /// Ak to pri výpadku nestačilo, ďalší pokus je dlhší.
     func refresh(_ reason: String?) {
         guard let player, player.timeControlStatus == .playing, !refreshing else { return }
         if let reason {
@@ -186,12 +211,19 @@ final class AudioGuard {
         refreshing = true
         lastRefresh = ProcessInfo.processInfo.systemUptime
         let rate = player.rate
+        let hide = !controlsVisible()
+        if hide { suppressControls(true) }
         player.pause()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + (failures > 1 ? 0.25 : 0.04)) { [weak self] in
             MainActor.assumeIsolated {
                 self?.player?.rate = rate
                 self?.refreshing = false
                 self?.playingSince = nil
+            }
+        }
+        if hide {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [suppressControls] in
+                MainActor.assumeIsolated { suppressControls(false) }
             }
         }
     }
