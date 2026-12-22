@@ -297,13 +297,32 @@ enum Site {
         parseShowCards(try await Net.page(path))
     }
 
+    /// Pokračovanie naposledy načítaného zoznamu (až 400 ďalších relácií). Server si zoznam pamätá podľa cookie,
+    /// preto sa musí volať hneď po shows(at:).
+    static func moreShows(after path: String) async throws -> [ShowCard] {
+        guard let u = Net.url("/ajax-filter-next?sel=") else { return [] }
+        let data = try await Net.data(u, referer: Net.base.absoluteString + path, headers: ["X-Requested-With": "XMLHttpRequest"])
+        let raw = (try JSONSerialization.jsonObject(with: data) as? [String: Any])?["data"]
+        let items = raw as? [[String: Any]] ?? (raw as? [String: [String: Any]]).map { Array($0.values) } ?? []
+        return items.compactMap { m in
+            guard let path = m["url"] as? String, path.hasPrefix("/") else { return nil }
+            let name = HTML.text(m["name"] as? String ?? "")
+            guard !name.isEmpty else { return nil }
+            let parts = HTML.all("^(.*?)\\s*\\(([^)]*)\\)$", in: name).first
+            return ShowCard(path: path, title: parts?[1] ?? name, info: parts?[2] ?? "", image: m["img"] as? String,
+                            logo: HTML.first("logo/([^\"]+)\"", in: m["sourceLogos"] as? String ?? ""))
+        }
+    }
+
     static func parseShowCards(_ html: String) -> [ShowCard] {
         var seen = Set<String>()
         var out: [ShowCard] = []
         for m in HTML.all("<section class=\"m_tooltip\">(.*?)</section>", in: html) {
             let block = m[1]
             guard let path = HTML.first("<a[^>]*href=\"(/[^\"#]+)\"", in: block), !seen.contains(path) else { continue }
+            // väčšina obrázkov sa na webe načítava až pri posúvaní – adresa je v atribúte d
             let image = HTML.first("background-image:\\s*url\\('([^']+)'\\)", in: block)
+                ?? HTML.first("class=\"pr_img[^\"]*\"[^>]*\\sd=\"([^\"]+)\"", in: block).map(HTML.unescapeJS)
             let titleHTML = HTML.first("<p class=\"button-style1\">\\s*<a[^>]*>(.*?)</a>", in: block) ?? ""
             let small = HTML.text(HTML.first("<small>(.*?)</small>", in: titleHTML) ?? "")
             var title = HTML.text(HTML.remove("<small>.*?</small>", from: titleHTML))

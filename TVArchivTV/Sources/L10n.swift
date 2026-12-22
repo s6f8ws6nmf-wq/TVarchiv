@@ -106,6 +106,7 @@ enum L10n {
         "keď zvuk predbieha obraz": "when audio is ahead of video",
         "keď zvuk mešká za obrazom": "when audio lags behind video",
         "Predvoľby": "Presets",
+        "Načítavam…": "Loading…",
         "Automatická obnova zvuku": "Automatic Audio Refresh",
         "Vypnutá": "Off",
         "Každé %d min": "Every %d min",
