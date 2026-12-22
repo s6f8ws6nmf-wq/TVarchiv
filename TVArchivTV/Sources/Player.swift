@@ -72,6 +72,8 @@ final class VideoPlayerController: AVPlayerViewController {
     private var audioReadyObservation: NSKeyValueObservation?
     /// Obraz sme zastavili, kým sa zvuk (druhý prehrávač) nenačíta.
     private var holdForAudio = false
+    private let meter = AudioMeter()
+    private var audioGuard: AudioGuard?
 
     init(item: VideoItem, library: Library) {
         self.item = item
@@ -116,8 +118,15 @@ final class VideoPlayerController: AVPlayerViewController {
             if start > 0 { _ = await player.seek(to: CMTime(seconds: start, preferredTimescale: 600)) }
             self.configureAudioSync()
             player.play()
+            guard !self.closed, !self.item.path.hasPrefix("live:") else { return }
+            PlaybackLog.add("Prehrávam \(self.isHLS ? "HLS" : "MP4") \(url.host ?? ""), posun \(Int(self.audioOffset * 1000)) ms, \(AudioGuard.outputs)")
+            self.audioGuard = AudioGuard(player: player, meter: self.meter) { [weak self] in
+                self?.audioPlayer != nil
+            }
         }
     }
+
+    private var closed = false
 
     /// Vytvorí položku prehrávača. Pri posune zvuku a súbore MP4 sa zvuk posunie priamo v jednej položke
     /// (bez druhého sťahovania videa); pri HLS ostáva druhý prehrávač len pre zvuk.
@@ -130,6 +139,7 @@ final class VideoPlayerController: AVPlayerViewController {
             shiftedInComposition = true
         }
         playerItem.externalMetadata = metadata()
+        if !isHLS { await meter.attach(to: playerItem) }
         return playerItem
     }
 
@@ -327,7 +337,15 @@ final class VideoPlayerController: AVPlayerViewController {
         }
         return UIMenu(title: tr("Synchronizácia zvuku"), subtitle: current, image: UIImage(systemName: "timer"), children: [
             UIMenu(title: "", options: .displayInline, children: step),
-            UIMenu(title: tr("Predvoľby"), image: UIImage(systemName: "list.bullet"), children: presets)
+            UIMenu(title: tr("Predvoľby"), image: UIImage(systemName: "list.bullet"), children: presets),
+            UIMenu(title: tr("Automatická obnova zvuku"), image: UIImage(systemName: "arrow.clockwise"),
+                   children: [0, 1, 2, 3, 5].map { m in
+                UIAction(title: m == 0 ? tr("Vypnutá") : trf("Každé %d min", m),
+                         state: m == AudioGuard.minutes ? .on : .off) { [weak self] _ in
+                    AudioGuard.minutes = m
+                    self?.rebuildMenus()
+                }
+            })
         ])
     }
 
@@ -358,6 +376,9 @@ final class VideoPlayerController: AVPlayerViewController {
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         if isBeingDismissed {
+            closed = true
+            audioGuard?.stop()
+            audioGuard = nil
             saveProgress(force: true)
             library?.refreshTopShelf()
             player?.pause()

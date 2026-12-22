@@ -7,6 +7,7 @@ struct SettingsView: View {
     @AppStorage("shows.grayEmpty") private var grayEmpty = true
     @AppStorage(AppLanguage.storageKey) private var lang = AppLanguage.sk.rawValue
     @State private var cleared: String?
+    @State private var log: [String] = []
 
     var body: some View {
         ScrollView {
@@ -85,6 +86,15 @@ struct SettingsView: View {
                         .font(.caption).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+
+                section(tr("Diagnostika prehrávania")) {
+                    if log.isEmpty { Text("–").foregroundStyle(.secondary) }
+                    ForEach(Array(log.prefix(12).enumerated()), id: \.offset) { _, line in
+                        Text(line).font(.caption2).lineLimit(2)
+                    }
+                    Button(tr("Vymazať záznam")) { PlaybackLog.clear(); log = [] }.glassButton()
+                }
+                .onAppear { log = PlaybackLog.lines }
 
                 section(tr("Údaje")) {
                     HStack(spacing: 16) {
