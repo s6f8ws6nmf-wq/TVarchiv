@@ -70,7 +70,6 @@ final class VideoPlayerController: AVPlayerViewController {
     /// Posun zvuku je zabudovaný priamo v položke (MP4) – netreba druhý prehrávač.
     private var shiftedInComposition = false
     private var audioReadyObservation: NSKeyValueObservation?
-    private let meter = AudioMeter()
     private var loader: ChunkLoader?
     private var loaderFailed = false
     private var startAt: Double = 0
@@ -128,7 +127,7 @@ final class VideoPlayerController: AVPlayerViewController {
             player.play()
             guard !self.closed, !self.item.path.hasPrefix("live:") else { return }
             PlaybackLog.add("Prehrávam \(self.isHLS ? "HLS" : "MP4") \(url.host ?? ""), posun \(Int(self.audioOffset * 1000)) ms, \(AudioGuard.outputs)")
-            self.audioGuard = AudioGuard(player: player, meter: self.meter)
+            self.audioGuard = AudioGuard(player: player)
         }
     }
 
@@ -169,7 +168,6 @@ final class VideoPlayerController: AVPlayerViewController {
             shiftedInComposition = true
         }
         playerItem.externalMetadata = metadata()
-        if !isHLS { await meter.attach(to: playerItem) }
         itemStatusObservation = playerItem.observe(\.status, options: [.new, .initial]) { [weak self] it, _ in
             guard it.status == .failed else { return }
             let reason = it.error?.localizedDescription ?? "?"
