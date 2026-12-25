@@ -24,7 +24,6 @@ final class AudioMeter {
     private let lock = NSLock()
     private var callback: TimeInterval = 0
     private var sound: TimeInterval = 0
-    private var loud: TimeInterval = 0
     fileprivate var isFloat = false
 
     /// Čas posledného odberu vzoriek a posledného nenulového zvuku (0 = ešte nebol).
@@ -33,18 +32,11 @@ final class AudioMeter {
         return (callback, sound)
     }
 
-    /// Aspoň 0,3 s je v zázname takmer ticho – vhodná chvíľa na nepočuteľnú obnovu.
-    var isQuiet: Bool {
-        lock.lock(); defer { lock.unlock() }
-        return ProcessInfo.processInfo.systemUptime - loud > 0.3
-    }
-
-    fileprivate func note(hasSound: Bool, isLoud: Bool) {
+    fileprivate func note(hasSound: Bool) {
         let now = ProcessInfo.processInfo.systemUptime
         lock.lock(); defer { lock.unlock() }
         callback = now
         if hasSound { sound = now }
-        if isLoud { loud = now }
     }
 
     /// Pripojí merač k zvukovej stope položky.
@@ -80,22 +72,19 @@ final class AudioMeter {
                 guard MTAudioProcessingTapGetSourceAudio(tap, frames, buffers, flagsOut, nil, framesOut) == noErr else { return }
                 let m = Unmanaged<AudioMeter>.fromOpaque(MTAudioProcessingTapGetStorage(tap)).takeUnretainedValue()
                 var hasSound = !m.isFloat   // neznámy formát: ticho nevieme posúdiť
-                var isLoud = !m.isFloat
                 if m.isFloat {
                     for b in UnsafeMutableAudioBufferListPointer(buffers) {
                         guard let d = b.mData?.assumingMemoryBound(to: Float.self) else { continue }
                         let n = Int(b.mDataByteSize) / 4
                         var i = 0
                         while i < n {
-                            let v = abs(d[i])
-                            if v > 0.00001 { hasSound = true }
-                            if v > 0.02 { isLoud = true; break }
+                            if abs(d[i]) > 0.00001 { hasSound = true; break }
                             i += 8
                         }
-                        if isLoud { break }
+                        if hasSound { break }
                     }
                 }
-                m.note(hasSound: hasSound, isLoud: isLoud)
+                m.note(hasSound: hasSound)
             })
         var tap: T?
         let status = create(kCFAllocatorDefault, &callbacks, kMTAudioProcessingTapCreationFlag_PostEffects, &tap)
@@ -103,39 +92,24 @@ final class AudioMeter {
     }
 }
 
-/// Stráži zvuk: pri tichu hneď urobí krátku pauzu a play; navyše to robí preventívne v nastavenom intervale.
+/// Sleduje prehrávanie a zapisuje problémy do diagnostiky. Obraz NIKDY nezastavuje: automatická pauza a play
+/// nútila prehrávač znova čakať na zásobu, čo robilo dlhé prestávky.
+/// Ak zvuk preukázateľne stojí, vypne a zapne sa len zvuková stopa.
 @MainActor
 final class AudioGuard {
-    static let intervalKey = "audio.refreshMinutes"
-    /// Interval preventívnej obnovy v minútach (0 = vypnuté), predvolene 2.
-    static var minutes: Int {
-        get { UserDefaults.standard.object(forKey: intervalKey) as? Int ?? 2 }
-        set { UserDefaults.standard.set(newValue, forKey: intervalKey) }
-    }
-
     private weak var player: AVPlayer?
     private let meter: AudioMeter
-    /// Zvuk z druhého prehrávača (posun pri HLS) má vlastnú kontrolu – strážca vtedy nezasahuje.
-    private let isBusy: () -> Bool
-    /// true = lišta prehrávača je zobrazená (vtedy preventívnu obnovu odložíme).
-    private let controlsVisible: () -> Bool
-    /// Skryje/povolí ovládacie prvky, aby sa pri obnove nezobrazila lišta.
-    private let suppressControls: (Bool) -> Void
     private var timer: Timer?
     private var observers: [NSObjectProtocol] = []
     private var playingSince: TimeInterval?
-    private var lastRefresh = ProcessInfo.processInfo.systemUptime
-    private var refreshing = false
-    private var failures = 0
+    private var waitingSince: TimeInterval?
+    private var waitingReason = ""
+    private var lastRestart: TimeInterval = 0
 
-    init(player: AVPlayer, meter: AudioMeter, isBusy: @escaping () -> Bool,
-         controlsVisible: @escaping () -> Bool, suppressControls: @escaping (Bool) -> Void) {
+    init(player: AVPlayer, meter: AudioMeter) {
         self.player = player
         self.meter = meter
-        self.isBusy = isBusy
-        self.controlsVisible = controlsVisible
-        self.suppressControls = suppressControls
-        timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
+        timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
         observe(.AVPlayerItemPlaybackStalled) { _ in "Prerušenie streamu (stall)" }
@@ -174,58 +148,33 @@ final class AudioGuard {
     }
 
     private func tick() {
-        guard let player, !refreshing, !isBusy() else { playingSince = nil; return }
+        guard let player else { return }
         let now = ProcessInfo.processInfo.systemUptime
+        // ako dlho a prečo obraz čakal
+        if player.timeControlStatus == .waitingToPlayAtSpecifiedRate {
+            if waitingSince == nil {
+                waitingSince = now
+                waitingReason = player.reasonForWaitingToPlay?.rawValue ?? "?"
+            }
+        } else if let w = waitingSince {
+            waitingSince = nil
+            if now - w > 0.7 { PlaybackLog.add(String(format: "Obraz čakal %.1f s (%@)", now - w, waitingReason)) }
+        }
         guard player.timeControlStatus == .playing else { playingSince = nil; return }
         guard let since = playingSince else { playingSince = now; return }
-
+        // zvuková jednotka odoberá vzorky aj v dávkach dopredu, preto až po 10 s bez odberu
         let last = meter.last
-        if last.callback > 0, now - since > 5 {
-            let noFlow = now - last.callback, noSound = now - max(last.sound, since)
-            if noFlow > 2.5 || noSound > 4 {
-                // po 3 neúspešných pokusoch minútu počkať (v zázname môže byť naozaj ticho)
-                if failures >= 3 {
-                    if now - lastRefresh > 60 { failures = 0 }
-                    return
-                }
-                failures += 1
-                refresh(noFlow > 2.5 ? "Zvuk prestal tiecť – obnovujem" : "Zvuk je ticho – obnovujem")
-                return
-            }
-            failures = 0
+        if last.callback > 0, now - since > 15, now - last.callback > 10, now - lastRestart > 60 {
+            lastRestart = now
+            PlaybackLog.add("Zvuk prestal tiecť – zapínam zvukovú stopu znova (\(AudioGuard.outputs))")
+            restartAudioTrack()
         }
-        let m = AudioGuard.minutes
-        let overdue = now - lastRefresh - Double(m) * 60
-        guard m > 0, overdue >= 0, !controlsVisible() else { return }
-        // počkať na tiché miesto (najviac minútu); pri HLS hlasitosť nepoznáme
-        if last.callback == 0 || meter.isQuiet || overdue > 60 { refresh(nil) }
     }
 
-    /// Pauza a play na jednu snímku (0,04 s) – to isté, čo pomáha ručne na ovládači, ale nebadane.
-    /// Ak to pri výpadku nestačilo, ďalší pokus je dlhší.
-    func refresh(_ reason: String?) {
-        guard let player, player.timeControlStatus == .playing, !refreshing else { return }
-        if let reason {
-            PlaybackLog.add("\(reason) (čas videa \(Int(player.currentTime().seconds) / 60) min, \(AudioGuard.outputs))")
-        }
-        refreshing = true
-        lastRefresh = ProcessInfo.processInfo.systemUptime
-        let rate = player.rate
-        let hide = !controlsVisible()
-        if hide { suppressControls(true) }
-        player.pause()
-        DispatchQueue.main.asyncAfter(deadline: .now() + (failures > 1 ? 0.25 : 0.04)) { [weak self] in
-            MainActor.assumeIsolated {
-                self?.player?.rate = rate
-                self?.refreshing = false
-                self?.playingSince = nil
-            }
-        }
-        if hide {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [suppressControls] in
-                MainActor.assumeIsolated { suppressControls(false) }
-            }
-        }
+    private func restartAudioTrack() {
+        let tracks = player?.currentItem?.tracks.filter { $0.assetTrack?.mediaType == .audio } ?? []
+        tracks.forEach { $0.isEnabled = false }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { tracks.forEach { $0.isEnabled = true } }
     }
 }
 

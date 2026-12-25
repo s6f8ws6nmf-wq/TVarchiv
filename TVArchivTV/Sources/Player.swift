@@ -70,8 +70,6 @@ final class VideoPlayerController: AVPlayerViewController {
     /// Posun zvuku je zabudovaný priamo v položke (MP4) – netreba druhý prehrávač.
     private var shiftedInComposition = false
     private var audioReadyObservation: NSKeyValueObservation?
-    /// Obraz sme zastavili, kým sa zvuk (druhý prehrávač) nenačíta.
-    private var holdForAudio = false
     private let meter = AudioMeter()
     private var loader: ChunkLoader?
     private var loaderFailed = false
@@ -130,12 +128,7 @@ final class VideoPlayerController: AVPlayerViewController {
             player.play()
             guard !self.closed, !self.item.path.hasPrefix("live:") else { return }
             PlaybackLog.add("Prehrávam \(self.isHLS ? "HLS" : "MP4") \(url.host ?? ""), posun \(Int(self.audioOffset * 1000)) ms, \(AudioGuard.outputs)")
-            self.delegate = self
-            self.audioGuard = AudioGuard(
-                player: player, meter: self.meter,
-                isBusy: { [weak self] in self?.audioPlayer != nil },
-                controlsVisible: { [weak self] in self?.barVisible ?? false },
-                suppressControls: { [weak self] hide in self?.showsPlaybackControls = !hide })
+            self.audioGuard = AudioGuard(player: player, meter: self.meter)
         }
     }
 
@@ -158,7 +151,6 @@ final class VideoPlayerController: AVPlayerViewController {
     }
 
     private var closed = false
-    fileprivate var barVisible = false
 
     /// Vytvorí položku prehrávača. Pri posune zvuku a súbore MP4 sa zvuk posunie priamo v jednej položke
     /// (bez druhého sťahovania videa); pri HLS ostáva druhý prehrávač len pre zvuk.
@@ -247,32 +239,17 @@ final class VideoPlayerController: AVPlayerViewController {
         resyncAudio()
     }
 
-    private func stopAudioPlayer(resume: Bool = true) {
+    private func stopAudioPlayer() {
         driftTimer?.invalidate()
         driftTimer = nil
         audioReadyObservation = nil
         audioPlayer?.pause()
         audioPlayer = nil
-        if holdForAudio {
-            holdForAudio = false
-            if resume { player?.play() }
-        }
     }
 
-    /// Keď sa zvuk (druhý prehrávač) zasekne, obraz počká, aby zvuk nevypadol; potom pokračujú spolu.
+    /// Druhý prehrávač (zvuk) má opäť dáta – zosúladiť ho s obrazom. Obraz sa naňho nikdy nečaká.
     private func audioBufferChanged(ready: Bool) {
-        guard let player, audioPlayer != nil else { return }
-        if !ready {
-            if player.timeControlStatus == .playing {
-                holdForAudio = true
-                player.pause()
-            }
-        } else if holdForAudio {
-            holdForAudio = false
-            player.play()
-        } else {
-            resyncAudio()
-        }
+        if ready, player != nil, audioPlayer != nil { resyncAudio() }
     }
 
     /// Nastaví zvukový prehrávač na čas obrazu mínus posun a spustí ho v rovnakom okamihu.
@@ -308,7 +285,7 @@ final class VideoPlayerController: AVPlayerViewController {
     /// Kontrola každé 2 s. Zvuk nesmie nikdy ostať ticho: ak druhý prehrávač prestane hrať, po 3 kontrolách
     /// (6 s) sa vrátime k zvuku hlavného prehrávača (aj keď nie je presne zosúladený).
     private func checkDrift() {
-        guard let player, let audio = audioPlayer, player.timeControlStatus == .playing, !holdForAudio else {
+        guard let player, let audio = audioPlayer, player.timeControlStatus == .playing else {
             audioFailures = 0
             return
         }
@@ -329,7 +306,7 @@ final class VideoPlayerController: AVPlayerViewController {
     private func fallbackToVideoAudio() {
         audioFailures = 0
         player?.isMuted = false
-        stopAudioPlayer(resume: false)
+        stopAudioPlayer()
     }
 
     private func setAudioOffset(_ value: Double) {
@@ -351,7 +328,7 @@ final class VideoPlayerController: AVPlayerViewController {
         if !position.isNumeric || position.seconds < 1 { position = CMTime(seconds: startAt, preferredTimescale: 600) }
         startAt = 0
         player.pause()
-        stopAudioPlayer(resume: false)
+        stopAudioPlayer()
         player.isMuted = false
         let newItem = await makeItem(url: url)
         player.replaceCurrentItem(with: newItem)
@@ -382,15 +359,7 @@ final class VideoPlayerController: AVPlayerViewController {
         }
         return UIMenu(title: tr("Synchronizácia zvuku"), subtitle: current, image: UIImage(systemName: "timer"), children: [
             UIMenu(title: "", options: .displayInline, children: step),
-            UIMenu(title: tr("Predvoľby"), image: UIImage(systemName: "list.bullet"), children: presets),
-            UIMenu(title: tr("Automatická obnova zvuku"), image: UIImage(systemName: "arrow.clockwise"),
-                   children: [0, 1, 2, 3, 5].map { m in
-                UIAction(title: m == 0 ? tr("Vypnutá") : trf("Každé %d min", m),
-                         state: m == AudioGuard.minutes ? .on : .off) { [weak self] _ in
-                    AudioGuard.minutes = m
-                    self?.rebuildMenus()
-                }
-            })
+            UIMenu(title: tr("Predvoľby"), image: UIImage(systemName: "list.bullet"), children: presets)
         ])
     }
 
@@ -437,7 +406,7 @@ final class VideoPlayerController: AVPlayerViewController {
             statusObservation = nil
             if let jumpObserver { NotificationCenter.default.removeObserver(jumpObserver) }
             jumpObserver = nil
-            stopAudioPlayer(resume: false)
+            stopAudioPlayer()
         }
     }
 
@@ -455,14 +424,6 @@ final class VideoPlayerController: AVPlayerViewController {
             meta(.iTunesMetadataTrackSubTitle, show),
             meta(.commonIdentifierDescription, [show, item.source.name].filter { !$0.isEmpty }.joined(separator: " · "))
         ]
-    }
-}
-
-extension VideoPlayerController: AVPlayerViewControllerDelegate {
-    func playerViewController(_ playerViewController: AVPlayerViewController,
-                              willTransitionToVisibilityOfTransportBar visible: Bool,
-                              with coordinator: AVPlayerViewControllerAnimationCoordinator) {
-        barVisible = visible
     }
 }
 
