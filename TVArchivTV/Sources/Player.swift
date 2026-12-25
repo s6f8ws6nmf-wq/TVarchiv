@@ -70,8 +70,14 @@ final class VideoPlayerController: AVPlayerViewController {
     /// Posun zvuku je zabudovaný priamo v položke (MP4) – netreba druhý prehrávač.
     private var shiftedInComposition = false
     private var audioReadyObservation: NSKeyValueObservation?
+    /// Spôsob prehrávania MP4; pri zlyhaní sa prejde na ďalší.
+    private enum MP4Mode: Int { case hls, chunks, direct }
+    private var mp4Mode = MP4Mode.hls
+    private var server: HLSServer?
+    private var byteSource: HTTPByteSource?
+    private var lastPosition: Double = 0
+    private var lastFailure: Date?
     private var loader: ChunkLoader?
-    private var loaderFailed = false
     private var startAt: Double = 0
     private var itemStatusObservation: NSKeyValueObservation?
     private var bufferObserver: Any?
@@ -121,31 +127,68 @@ final class VideoPlayerController: AVPlayerViewController {
         }
         Task { @MainActor in
             let playerItem = await self.makeItem(url: url)
+            guard !self.closed else { return }
             player.replaceCurrentItem(with: playerItem)
             if start > 0 { _ = await player.seek(to: CMTime(seconds: start, preferredTimescale: 600)) }
             self.configureAudioSync()
             player.play()
             guard !self.closed, !self.item.path.hasPrefix("live:") else { return }
-            PlaybackLog.add("Prehrávam \(self.isHLS ? "HLS" : "MP4") \(url.host ?? ""), posun \(Int(self.audioOffset * 1000)) ms, \(AudioGuard.outputs)")
+            let kind = self.isHLS ? "HLS" : (self.server != nil ? "MP4 ako HLS" : "MP4")
+            PlaybackLog.add("Prehrávam \(kind) \(url.host ?? ""), posun \(Int(self.audioOffset * 1000)) ms, \(AudioGuard.outputs)")
             self.audioGuard = AudioGuard(player: player)
         }
     }
 
     private func updateLoader() {
-        guard let loader, let player, let it = player.currentItem else { return }
+        guard let player, let it = player.currentItem else { return }
+        let now = it.currentTime().seconds
+        if it.status == .readyToPlay, now.isFinite, now > 1 { lastPosition = now }
+        guard let loader else { return }
         let d = it.duration.seconds
         loader.update(played: d > 0 ? it.currentTime().seconds / d : 0,
                       starving: !it.isPlaybackLikelyToKeepUp || player.timeControlStatus == .waitingToPlayAtSpecifiedRate)
     }
 
-    /// Sťahovanie po častiach zlyhalo – jeden pokus priamo, tak ako predtým.
+    /// Prehrávanie MP4 zlyhalo – pokračovať od rovnakého miesta. Ak to nie je prvá chyba za poslednú minútu
+    /// (alebo sa video ani nespustilo), skúsi sa ďalší spôsob.
     private func itemFailed(_ reason: String) {
         PlaybackLog.add("Prehrávanie zlyhalo: \(reason)")
-        guard loader != nil, !loaderFailed, !closed else { return }
-        loaderFailed = true
+        guard !isHLS, !closed else { return }
+        let repeated = lastFailure.map { Date().timeIntervalSince($0) < 60 } ?? false
+        lastFailure = Date()
+        if lastPosition < 1 || repeated {
+            guard let next = MP4Mode(rawValue: mp4Mode.rawValue + 1) else { return }
+            mp4Mode = next
+        }
         Task { @MainActor in
             await self.reloadItem()
             self.player?.play()
+        }
+    }
+
+    private func stopServer() {
+        server?.stop()
+        server = nil
+        byteSource?.cancel()
+        byteSource = nil
+    }
+
+    /// MP4 prebalené na HLS priamo v zariadení (posun zvuku je už v ňom).
+    private func hlsItem(url: URL) async -> AVPlayerItem? {
+        let log: @Sendable (String) -> Void = { line in Task { @MainActor in PlaybackLog.add(line) } }
+        let source = HTTPByteSource(url: url, headers: streamHeaders, log: log)
+        do {
+            let remuxer = try await HLSRemuxer(source: source, audioOffset: audioOffset)
+            guard !closed else { source.cancel(); return nil }
+            let server = try HLSServer(remuxer: remuxer, log: log)
+            stopServer()
+            self.server = server
+            byteSource = source
+            return AVPlayerItem(url: server.url)
+        } catch {
+            source.cancel()
+            PlaybackLog.add("Prerobiť MP4 na HLS sa nedá: \(error.localizedDescription)")
+            return nil
         }
     }
 
@@ -156,16 +199,15 @@ final class VideoPlayerController: AVPlayerViewController {
     private func makeItem(url: URL) async -> AVPlayerItem {
         loader?.cancel()
         loader = nil
-        var asset = AVURLAsset(url: url, options: ["AVURLAssetHTTPHeaderFieldsKey": streamHeaders])
-        if !isHLS, !loaderFailed {
-            let l = ChunkLoader(url: url, headers: streamHeaders)
-            if let a = l.makeAsset() { asset = a; loader = l }
-        }
-        var playerItem = AVPlayerItem(asset: asset)
+        stopServer()
         shiftedInComposition = false
-        if abs(audioOffset) >= 0.001, !isHLS, let shifted = await shiftedItem(asset: asset, offset: audioOffset) {
-            playerItem = shifted
+        let playerItem: AVPlayerItem
+        if !isHLS, mp4Mode == .hls, let converted = await hlsItem(url: url) {
+            playerItem = converted
             shiftedInComposition = true
+        } else {
+            if mp4Mode == .hls { mp4Mode = .chunks }
+            playerItem = await plainItem(url: url)
         }
         playerItem.externalMetadata = metadata()
         itemStatusObservation = playerItem.observe(\.status, options: [.new, .initial]) { [weak self] it, _ in
@@ -174,6 +216,19 @@ final class VideoPlayerController: AVPlayerViewController {
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.itemFailed(reason) } }
         }
         return playerItem
+    }
+
+    private func plainItem(url: URL) async -> AVPlayerItem {
+        var asset = AVURLAsset(url: url, options: ["AVURLAssetHTTPHeaderFieldsKey": streamHeaders])
+        if !isHLS, mp4Mode == .chunks {
+            let l = ChunkLoader(url: url, headers: streamHeaders)
+            if let a = l.makeAsset() { asset = a; loader = l }
+        }
+        if abs(audioOffset) >= 0.001, !isHLS, let shifted = await shiftedItem(asset: asset, offset: audioOffset) {
+            shiftedInComposition = true
+            return shifted
+        }
+        return AVPlayerItem(asset: asset)
     }
 
     /// Obraz a zvuk z toho istého súboru, zvuk časovo posunutý (kladné = zvuk neskôr).
@@ -323,8 +378,9 @@ final class VideoPlayerController: AVPlayerViewController {
         guard let player, let url = streamURL else { return }
         let wasPlaying = player.timeControlStatus != .paused
         var position = player.currentTime()
-        if !position.isNumeric || position.seconds < 1 { position = CMTime(seconds: startAt, preferredTimescale: 600) }
-        startAt = 0
+        if !position.isNumeric || position.seconds < 1 {
+            position = CMTime(seconds: lastPosition > 1 ? lastPosition : startAt, preferredTimescale: 600)
+        }
         player.pause()
         stopAudioPlayer()
         player.isMuted = false
@@ -394,6 +450,7 @@ final class VideoPlayerController: AVPlayerViewController {
             itemStatusObservation = nil
             loader?.cancel()
             loader = nil
+            stopServer()
             audioGuard?.stop()
             audioGuard = nil
             saveProgress(force: true)

@@ -6,10 +6,9 @@ final class ChunkLoader: NSObject, AVAssetResourceLoaderDelegate {
     static let scheme = "tvachunk"
 
     private let url: URL
-    private let headers: [String: String]
+    private let source: HTTPByteSource
     private let queue = DispatchQueue(label: "chunk-loader")
     private var tasks: [ObjectIdentifier: Task<Void, Never>] = [:]   // len na queue
-    private let session: URLSession
 
     private let lock = NSLock()
     private var _size: Int64?
@@ -18,11 +17,7 @@ final class ChunkLoader: NSObject, AVAssetResourceLoaderDelegate {
 
     init(url: URL, headers: [String: String]) {
         self.url = url
-        self.headers = headers
-        let c = URLSessionConfiguration.default
-        c.timeoutIntervalForRequest = 15
-        c.urlCache = nil
-        session = URLSession(configuration: c)
+        source = HTTPByteSource(url: url, headers: headers) { line in Task { @MainActor in PlaybackLog.add(line) } }
     }
 
     /// Asset, ktorý si dáta pýta cez tento loader.
@@ -46,7 +41,7 @@ final class ChunkLoader: NSObject, AVAssetResourceLoaderDelegate {
         queue.async {
             self.tasks.values.forEach { $0.cancel() }
             self.tasks = [:]
-            self.session.invalidateAndCancel()
+            self.source.cancel()
         }
     }
 
@@ -89,7 +84,7 @@ final class ChunkLoader: NSObject, AVAssetResourceLoaderDelegate {
                     while offset - start > Self.burst, shouldWait(offset: offset, size: size) {
                         try await Task.sleep(nanoseconds: 500_000_000)
                     }
-                    let chunk = try await fetch(from: offset, to: min(end, offset + step) - 1).data
+                    let chunk = try await source.fetch(from: offset, to: min(end, offset + step) - 1).data
                     try Task.checkCancellation()
                     data.respond(with: chunk)
                     offset += Int64(chunk.count)
@@ -112,34 +107,8 @@ final class ChunkLoader: NSObject, AVAssetResourceLoaderDelegate {
 
     private func totalSize() async throws -> Int64 {
         if let s = knownSize() { return s }
-        guard let total = try await fetch(from: 0, to: 1).total else { throw URLError(.cannotParseResponse) }
+        guard let total = try await source.fetch(from: 0, to: 1).total else { throw URLError(.cannotParseResponse) }
         setSize(total)
         return total
-    }
-
-    /// Jedna časť; pri výpadku siete sa pokus zopakuje (spolu 6×), prehrávač o tom nevie.
-    private func fetch(from: Int64, to: Int64) async throws -> (data: Data, total: Int64?) {
-        var attempt = 0
-        while true {
-            do {
-                var r = URLRequest(url: url)
-                headers.forEach { r.setValue($1, forHTTPHeaderField: $0) }
-                r.setValue("bytes=\(from)-\(to)", forHTTPHeaderField: "Range")
-                let (data, response) = try await session.data(for: r)
-                guard let http = response as? HTTPURLResponse, http.statusCode == 206, !data.isEmpty else {
-                    throw URLError(.badServerResponse)
-                }
-                let total = http.value(forHTTPHeaderField: "Content-Range")?
-                    .split(separator: "/").last.flatMap { Int64($0) }
-                return (data, total)
-            } catch {
-                try Task.checkCancellation()
-                attempt += 1
-                if attempt >= 6 { throw error }
-                let n = attempt
-                await MainActor.run { PlaybackLog.add("Sťahovanie prerušené, pokus \(n): \(error.localizedDescription)") }
-                try await Task.sleep(nanoseconds: UInt64(n) * 400_000_000)
-            }
-        }
     }
 }

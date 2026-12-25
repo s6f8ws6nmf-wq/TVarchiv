@@ -6,8 +6,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "6.3.4"
-    CURRENT_PROJECT_VERSION: "27"
+    MARKETING_VERSION: "6.4.0"
+    CURRENT_PROJECT_VERSION: "28"
 targets:
   TVArchivTV:
     type: application
@@ -36,6 +36,8 @@ targets:
         UILaunchStoryboardName: LaunchScreen
         UIRequiredDeviceCapabilities: [arm64]
         LSApplicationQueriesSchemes: [youtube]
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
         CFBundleURLTypes:
           - CFBundleURLName: local.tvarchiv.player
             CFBundleURLSchemes: [tvarchiv]

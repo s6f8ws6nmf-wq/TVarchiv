@@ -29,6 +29,14 @@ jobs:
           xcodebuild -version
           xcodebuild -showsdks | grep -i tvos || true
 
+      - name: Test MP4 → HLS (skutočný AVPlayer)
+        timeout-minutes: 6
+        run: |
+          cd TVArchivTV
+          swiftc -O -swift-version 5 Sources/HLSRemux.swift Tests/HLS/main.swift -o /tmp/hlstest
+          /tmp/hlstest play Tests/HLS/sample.mp4
+          /tmp/hlstest play Tests/HLS/sample.mp4 0.5
+
       - name: XcodeGen
         run: |
           brew install xcodegen
