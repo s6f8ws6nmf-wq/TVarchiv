@@ -34,6 +34,7 @@ struct FreeView: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 80)
+                HockeyShelf()
                 if !loaded { LoadingView() }
                 ForEach(InternetArchive.collections) { c in
                     if let items = rows[c.id], !items.isEmpty {

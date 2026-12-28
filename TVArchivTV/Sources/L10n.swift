@@ -199,6 +199,8 @@ enum L10n {
             "tv-archiv.sk now protects the site against apps (Cloudflare), so its content cannot be loaded. Live, webcams and favorites keep working.",
         "Celá relácia / celý diel": "Full show / full episode",
         "Video na YouTube": "YouTube video",
+        "Zostrih": "Highlights",
+        "Hokej – zostrihy IIHF (YouTube)": "Hockey – IIHF highlights (YouTube)",
         "Bonus": "Bonus",
         "Video na webe": "Web video",
         "Iba klipy a ukážky": "Clips and previews only",
